@@ -12,9 +12,9 @@ const int SCREEN_HEIGHT = 720;
 
 const char* vertexShaderSource = R"(
 #version 330
-voide main()
+void main()
 {
-gl_Position = vec4(0.0,0.0,0.0.1.0);
+gl_Position = vec4(0.0,0.0,0.0,1.0);
 }
 )";
 
