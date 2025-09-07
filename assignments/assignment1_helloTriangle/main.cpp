@@ -94,7 +94,7 @@ FragColor = vec4(1.0,0.0,0.0,1.0);
 #include <GLFW/glfw3.h>
 
 #include <iostream>
- void framebuffer_size_callback(GLFWwindow* window, int width, int height);
+/* void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 void processInput(GLFWwindow *window);
 
 // settings

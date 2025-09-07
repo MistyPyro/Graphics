@@ -27,6 +27,7 @@ public:
         try
         {
             // open files
+
             vShaderFile.open(vertexPath);
             fShaderFile.open(fragmentPath);
             std::stringstream vShaderStream, fShaderStream;
