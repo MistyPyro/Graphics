@@ -7,8 +7,8 @@
 #include <glm/glm.hpp>
 #include <iostream>
 
-
-const int SCREEN_WIDTH = 1080;
+//class code
+/*const int SCREEN_WIDTH = 1080;
 const int SCREEN_HEIGHT = 720;
 
 const char* vertexShaderSource = R"(
@@ -25,13 +25,13 @@ out vec4 FragColor;
 void main(){
 FragColor = vec4(1.0,0.0,0.0,1.0);
 }
-)";
+)";*/
 
 
 
 
-
-int main() {
+//class code
+/*int main() {
 	printf("Initializing...");
 	if (!glfwInit()) {
 		printf("GLFW failed to init!");
@@ -87,9 +87,14 @@ int main() {
 		char infoLog[512];
 		glGetProgramInfoLog(shaderProgram, 512, NULL, infoLog);
 		std::cout << "prgam linker error: " << infoLog << std::endl;
-	}
+	}*/
 
-	/*void framebuffer_size_callback(GLFWwindow* window, int width, int height);
+//code form turotial 
+//#include <glad/glad.h>
+#include <GLFW/glfw3.h>
+
+#include <iostream>
+    void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 void processInput(GLFWwindow *window);
 
 // settings
@@ -136,7 +141,8 @@ int main()
 
     // glad: load all OpenGL function pointers
     // ---------------------------------------
-    if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
+    //if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
+    if (!gladLoadGL(glfwGetProcAddress))
     {
         std::cout << "Failed to initialize GLAD" << std::endl;
         return -1;
@@ -186,10 +192,21 @@ int main()
     // set up vertex data (and buffer(s)) and configure vertex attributes
     // ------------------------------------------------------------------
     float vertices[] = {
-        -0.5f, -0.5f, 0.0f, // left  
-         0.5f, -0.5f, 0.0f, // right 
-         0.0f,  0.5f, 0.0f  // top   
-    }; 
+     0.5f,  0.5f, 0.0f,  // top right
+     0.5f, -0.5f, 0.0f,  // bottom right
+    -0.5f, -0.5f, 0.0f,  // bottom left
+    -0.5f,  0.5f, 0.0f   // top left 
+    };
+    unsigned int indices[] = {  // note that we start from 0!
+        0, 1, 3,   // first triangle
+        1, 2, 3    // second triangle
+    };
+
+    unsigned int EBO;
+    glGenBuffers(1, &EBO);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
+
 
     unsigned int VBO, VAO;
     glGenVertexArrays(1, &VAO);
@@ -230,7 +247,9 @@ int main()
         // draw our first triangle
         glUseProgram(shaderProgram);
         glBindVertexArray(VAO); // seeing as we only have a single VAO there's no need to bind it every time, but we'll do so to keep things a bit more organized
-        glDrawArrays(GL_TRIANGLES, 0, 3);
+       // glDrawArrays(GL_TRIANGLES, 0, 3);
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
         // glBindVertexArray(0); // no need to unbind it every time 
  
         // glfw: swap buffers and poll IO events (keys pressed/released, mouse moved etc.)
@@ -266,10 +285,10 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height)
     // make sure the viewport matches the new window dimensions; note that width and 
     // height will be significantly larger than specified on retina displays.
     glViewport(0, 0, width, height);
-}*/
+}
 
-
-	glUseProgram(shaderProgram);
+//class code
+	/*glUseProgram(shaderProgram);
 	glPointSize(8);
 
 
@@ -289,4 +308,4 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height)
 		glfwSwapBuffers(window);
 	}
 	printf("Shutting down...");
-}
+}*/
