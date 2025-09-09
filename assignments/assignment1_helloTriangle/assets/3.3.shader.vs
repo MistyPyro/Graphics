@@ -10,9 +10,10 @@ void main()
 {
     vec3 animatedPos = aPos;
 
-    float angle = uTime * 1.0;
+    float angle = uTime * 5000.0;
     float cosA = cos(angle);
     float sinA = sin(angle);
+
     animatedPos.x = aPos.x * cosA - aPos.y * sinA;
     animatedPos.y = aPos.x * sinA + aPos.y * cosA;
 
