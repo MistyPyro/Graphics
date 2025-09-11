@@ -53,7 +53,7 @@ int main()
 
     // build and compile our shader program
     // ------------------------------------
-    Shader ourShader("assets/3.3.shader.vs", "assets/3.3.shader.fs");
+    Shader ourShader("assets/vertexShader.vert", "assets/fragmentShader.frag");
 
     // set up vertex data (and buffer(s)) and configure vertex attributes
     // ------------------------------------------------------------------
@@ -140,8 +140,6 @@ void processInput(GLFWwindow* window)
 // ---------------------------------------------------------------------------------------------
 void framebuffer_size_callback(GLFWwindow* window, int width, int height)
 {
-
-
     glViewport(0, 0, width, height);
 }
 //class code
