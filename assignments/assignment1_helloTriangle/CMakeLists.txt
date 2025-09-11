@@ -2,7 +2,7 @@
 set(APPNAME assignment1)
 
 #additional source files will have to be added here
-add_executable(${APPNAME} "main.cpp" "assets/Shader.cpp" "../../core/Aaron/Shader.h")
+add_executable(${APPNAME} "main.cpp" "../../core/Aaron/Shader.cpp" "../../core/Aaron/Shader.h")
 
 #Link + include dependencies
 target_link_libraries(${APPNAME} PUBLIC core IMGUI glm)
