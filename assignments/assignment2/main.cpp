@@ -57,13 +57,21 @@ int main()
 
     // set up vertex data (and buffer(s)) and configure vertex attributes
     // ------------------------------------------------------------------
-    float vertices[] = {
+    /*float vertices[] = {
         // positions         // colors
-        -0.5f, -0.5f, 0.0f,  1.0f, 0.0f, 0.0f, 1.0f, 0.0, 0.0,  // bottom left
-        0.5f, -0.5f, 0.0f,  0.0f, 1.0f, 0.0f, 1.0f, 1.0, 0.0,  // bottom right
-        0.5f,  0.5f, 0.0f,  0.0f, 0.0f, 1.0f, 1.0f, 0.0, 1.0, // top right
-        -0.5f, 0.5f, 0.0f,  0.0f, 0.0f, 1.0f, 1.0f, 1.0, 1.0 // top left
+        -0.5f, -0.5f, 0.0f,  1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,  // bottom left
+        0.5f, -0.5f, 0.0f,  0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f,  // bottom right
+        0.5f,  0.5f, 0.0f,  0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, // top right
+        -0.5f, 0.5f, 0.0f,  0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f // top left
          // x    y     z      r      g    b
+    };*/
+    //setting the correct points/vertices 
+    float vertices[] = {
+        // positions         // colors (RGBA)        // UV coordinates
+        -0.5f, -0.5f, 0.0f,  1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,  // bottom left
+         0.5f, -0.5f, 0.0f,  0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f,  // bottom right  
+         0.5f,  0.5f, 0.0f,  0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f,  // top right
+        -0.5f,  0.5f, 0.0f,  1.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f   // top left
     };
 
     unsigned int indices[6] = {
@@ -92,11 +100,11 @@ int main()
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 9 * sizeof(float), (void*)0); //6 is 7 if adding the alpha values 
     glEnableVertexAttribArray(0);
     // color attribute
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 9 * sizeof(float), (void*)(3 * sizeof(float)));
+    glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, 9 * sizeof(float), (void*)(3 * sizeof(float)));
     glEnableVertexAttribArray(1);
 
     //texture cornate attribute (UV)
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 9 * sizeof(float), (void*)(3 * sizeof(float)));
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 9 * sizeof(float), (void*)(7 * sizeof(float)));
     glEnableVertexAttribArray(2);
 
 

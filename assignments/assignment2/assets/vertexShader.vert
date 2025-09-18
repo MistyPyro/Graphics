@@ -7,7 +7,7 @@ layout (location = 2) in vec2 aUV;
 uniform float uTime;
 
 out vec4 ourColor;
-out vec2 UV;
+out vec2 uv;
 
 void main()
 {
@@ -29,6 +29,6 @@ void main()
     animatedColor.b = aColor.b * (0.5 + 0.5 * sin(uTime * 3.0));*/
     ourColor = aColor;
     //ourColor = animatedColor;
-    UV = aUV;
+    uv = aUV;
     gl_Position = vec4(animatedPos, 1.0);
 }
