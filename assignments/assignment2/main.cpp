@@ -140,6 +140,11 @@ int main()
         // -------------------------------------------------------------------------------
         glfwSwapBuffers(window);
         glfwPollEvents();
+
+        ourShader.setFloat("uTime", timeValue);
+        ourShader.setFloat("uScale", 1.001f);        // Pattern size
+        ourShader.setFloat("uSpeed", 0.01f);        // Animation speed
+        ourShader.setFloat("uMixFactor", 20.0f);     // Color mixing amount
     }
 
     // optional: de-allocate all resources once they've outlived their purpose:
