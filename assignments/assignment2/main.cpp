@@ -142,12 +142,12 @@ int main()
         glfwPollEvents();
 
         ourShader.setFloat("uTime", timeValue); //time        
-        ourShader.setFloat("uxScale", 0.75f);// scale of the gradient 
+        ourShader.setFloat("uxScale", 0.75f);// scale of the gradient either 0.75 looks good but so does 100
         ourShader.setFloat("uScale", 30.0f);//Pattern size 
         ourShader.setFloat("uSpeed", 0.3f);// Animation speed
         ourShader.setFloat("uMixFactor", 20.0f);// Color mixing amount
         ourShader.setFloat("uBreathSpeed", 0.5f);// Breathing animation speed
-        ourShader.setFloat("uCheckerSmooth", 0.5f);// Checkerboard edge softness
+        ourShader.setFloat("uCheckerSmooth", 3.5f);// Checkerboard edge softness
     }
 
     // optional: de-allocate all resources once they've outlived their purpose:

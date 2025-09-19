@@ -8,9 +8,8 @@ uniform float uScale;// the pattern size
 uniform float uxScale; //the scale of the gradient 
 uniform float uSpeed;// the animation speed  
 uniform float uMixFactor;// the color mixing
-uniform float uBreathSpeed;// Replace 0.5 in sin(uTime * 0.5)
-uniform float uCheckerSmooth;// Replace 0.5 in smoothstep(0.0, 0.5, s)
-
+uniform float uBreathSpeed;// the gradient speed
+uniform float uCheckerSmooth;// the checker speed
 
 void main()
 {
