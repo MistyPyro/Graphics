@@ -2,6 +2,9 @@
 out vec4 FragColor;
 in vec4 ourColor;
 in vec2 uv;
+in vec2 TexCoord;
+
+uniform sampler2D ourTexture;
 
 uniform float uTime;//time for animation 
 uniform float uScale;// the pattern size
@@ -13,6 +16,8 @@ uniform float uCheckerSmooth;// the checker speed
 
 void main()
 {
+//FragColor = texture(ourTexture, TexCoord*vec4);
+
     vec2 UVmod = uv; //sets the UVmod to the uv value due to the input variables is ment to be read-only
 
     UVmod.x+=uTime*uSpeed; //this moves the pattern horizontally over time using uTime and uSpeed 
@@ -49,7 +54,8 @@ float d = smoothstep(sin(uTime*0.35), gridSharpness, length(fract(uv * uxScale))
 
     //applys the smoothstep using the s 
     s = smoothstep(0.0,uCheckerSmooth,s); 
+    FragColor = texture(ourTexture, TexCoord)*vec4 (colMix * (0.7 + s * 0.7),1.0);
 
     //applys brightness changes and sets the aphla value to 1.0
-    FragColor = vec4(colMix * (0.7 + s * 0.7),1.0);
+    //FragColor = vec4(colMix * (0.7 + s * 0.7),1.0);
 }
