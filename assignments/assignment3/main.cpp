@@ -8,6 +8,8 @@
 #include <iostream>
 #include <Aaron/Shader.h>
 #include <ew/external/stb_image.h>
+#include <Aaron/Texture2D.h>
+
 
 
 
@@ -68,20 +70,20 @@ int main()
          // x    y     z      r      g    b
     };*/
     //setting the correct points/vertices 
-    float vertices[] = {
+    /*float vertices[] = {
         // positions         // colors (RGBA)        // UV coordinates
         -0.5f, -0.5f, 0.0f,  1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,  // bottom left
          0.5f, -0.5f, 0.0f,  0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f,  // bottom right  
          0.5f,  0.5f, 0.0f,  0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f,  // top right
         -0.5f,  0.5f, 0.0f,  1.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f   // top left
-    };
-    /*float vertices[] = {
+    };*/
+    float vertices[] = {
         // positions          // colors           // texture coords
          1.0f,  1.0f, 0.0f,   1.0f, 0.0f, 0.0f, 1.0f,   1.0f, 1.0f, // top right
          1.0f, -1.0f, 0.0f,   0.0f, 1.0f, 0.0f, 1.0f,   1.0f, 0.0f, // bottom right
         -1.0f, -1.0f, 0.0f,   0.0f, 0.0f, 1.0f, 1.0f,  0.0f, 0.0f, // bottom left
-        -1.0f,  1.0f, 0.0f,   1.0f, 1.0f, 0.0f, 1.0f,  0.0f, 1.0f  // top left*/ 
-   // };
+        -1.0f,  1.0f, 0.0f,   1.0f, 1.0f, 0.0f, 1.0f,  0.0f, 1.0f  // top left
+    };
 
 
     unsigned int indices[6] = {
@@ -119,7 +121,7 @@ int main()
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 9 * sizeof(float), (void*)(7 * sizeof(float)));
     glEnableVertexAttribArray(2);
 
-    unsigned int texture, texture2;
+   /* unsigned int texture, texture2;
     glGenTextures(1, &texture);
     glBindTexture(GL_TEXTURE_2D, texture);
     // set the texture wrapping/filtering options (on the currently bound texture object)
@@ -176,9 +178,17 @@ int main()
     // either set it manually like so:
     glUniform1i(glGetUniformLocation(ourShader.ID, "texture1"), 0);
     // or set it via the texture class
+    ourShader.setInt("texture2", 1);*/
+
+    Texture2D texture1("assets/textures/texture.png", GL_LINEAR, GL_REPEAT);
+    Texture2D texture2("assets/textures/textures.png", GL_LINEAR, GL_REPEAT);
+
+
+    ourShader.use();
+    ourShader.setInt("texture1", 0);
     ourShader.setInt("texture2", 1);
-
-
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     // render loop
     // -----------
     while (!glfwWindowShouldClose(window))
@@ -197,11 +207,12 @@ int main()
         //int timeLoc = glGetUniformLocation(shaderProgram, uTime);
         //glUniform1f(timeLoc, timeValue);
         //pos.y += sin(uTime*5 + pos.x)*2;
-        glActiveTexture(GL_TEXTURE0);
+        /*glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, texture);
         glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, texture2);
-
+        glBindTexture(GL_TEXTURE_2D, texture2);*/
+        texture1.Bind(0);
+        texture2.Bind(1);
 
         // render the triangle
         ourShader.use();
@@ -222,6 +233,8 @@ int main()
         ourShader.setFloat("uMixFactor", 20.0f);// Color mixing amount
         ourShader.setFloat("uBreathSpeed", 0.5f);// Breathing animation speed
         ourShader.setFloat("uCheckerSmooth", 3.5f);// Checkerboard edge softness
+
+      
     }
 
     // optional: de-allocate all resources once they've outlived their purpose:
@@ -249,6 +262,50 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height)
 {
     glViewport(0, 0, width, height);
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 //class code
 /*const int SCREEN_WIDTH = 1080;
 const int SCREEN_HEIGHT = 720;
