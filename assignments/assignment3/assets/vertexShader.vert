@@ -28,8 +28,8 @@ void main()
     {
     pos *= uCharacterScale;
     
-    pos.x += sin(uTime * uAnimationSpeed) * 0.2;
-    pos.y += cos(uTime * uAnimationSpeed * 0.4) * 0.075;
+    pos.x += sin(uTime * uAnimationSpeed) * 0.3;
+    pos.y += cos(uTime * uAnimationSpeed * 0.7) * 0.095;
 
     float angle = sin(uTime * uAnimationSpeed * 0.5) * 0.1;
     float cosA = cos(angle);
@@ -47,5 +47,6 @@ void main()
    // gl_Position = vec4(aPos, 1.0);
     TexCoord = aTexCoord;
     }
+
     ourColor = aColor; 
 }

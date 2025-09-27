@@ -51,11 +51,11 @@ vec4 finalColor = mix(tileColor, overlayColor, uOverlayMix);
     }
     else {
     
-        vec4 charColor = texture(characterTexture, TexCoord);
- 
-        charColor *= ourColor;
-        
-        FragColor = charColor;
+   vec4 charColor = texture(characterTexture, TexCoord);
+  
+   charColor.a *= 0.9; // Make the charactersprite texture semi-transparent
+   charColor *= ourColor;      
+   FragColor = charColor;
     }
 //FragColor = texture(ourTexture, TexCoord*vec4);
 

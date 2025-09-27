@@ -29,9 +29,13 @@ Texture2D::Texture2D(const char* filePath, int filterMode, int wrapMode)
     unsigned char* data = stbi_load(filePath, &m_width, &m_height, &m_channels, 0);
 
     if (data) {
-       
+        GLenum format;
+        if (m_channels == 1) format = GL_RED;
+        else if (m_channels == 3) format = GL_RGB;
+        else if (m_channels == 4) format = GL_RGBA;
+        glTexImage2D(GL_TEXTURE_2D, 0, format, m_width, m_height, 0, format, GL_UNSIGNED_BYTE, data);
         // Upload texture data to GPU
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, m_width, m_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
+        //glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, m_width, m_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
 
         // Generate mipmaps for better quality at distance
         glGenerateMipmap(GL_TEXTURE_2D);
@@ -49,7 +53,11 @@ Texture2D::Texture2D(const char* filePath, int filterMode, int wrapMode)
 
     // Unbind texture
     glBindTexture(GL_TEXTURE_2D, 0);
+
+
+
 }
+
 
 Texture2D::~Texture2D() {
     if (m_id != 0) {

@@ -180,8 +180,8 @@ int main()
     // or set it via the texture class
     ourShader.setInt("texture2", 1);*/
 
-    Texture2D backgroundTile("assets/textures/texture.png", GL_LINEAR_MIPMAP_LINEAR, GL_REPEAT);
-    Texture2D backgroundOverlay("assets/textures/textures.png", GL_LINEAR, GL_CLAMP_TO_EDGE);
+    Texture2D backgroundTile("assets/textures/Homer.png", GL_LINEAR_MIPMAP_LINEAR, GL_REPEAT);
+    Texture2D backgroundOverlay("assets/textures/Testing.png", GL_LINEAR, GL_CLAMP_TO_EDGE);
     Texture2D characterSprite("assets/textures/textures.png", GL_NEAREST, GL_CLAMP_TO_EDGE);
 
 
@@ -229,7 +229,7 @@ int main()
         ourShader.setFloat("uCheckerSmooth", 3.5f);// Checkerboard edge softness
 
         ourShader.setFloat("uTileScale", 10.0f); //how many tiles 
-        ourShader.setFloat("uOverlayMix", 0.4f); //how much blend of textures 
+        ourShader.setFloat("uOverlayMix", 0.5f); //how much blend of textures 
         ourShader.setBool("isBackground", true); //tell if it is the background 
 
         // render the triangle
@@ -248,7 +248,7 @@ int main()
         characterSprite.Bind(2);
 
         ourShader.setFloat("uCharacterScale", 0.5f); //set scale of texture
-        ourShader.setFloat("uAnimationSpeed", 2.0f); //the speed of the animation  
+        ourShader.setFloat("uAnimationSpeed", 3.0f); //the speed of the animation  
         ourShader.setBool("isBackground", false); //tell if it is the background 
 
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, NULL);
