@@ -14,48 +14,51 @@ uniform float uSpeed;// the animation speed
 uniform float uMixFactor;// the color mixing
 uniform float uBreathSpeed;// the gradient speed
 uniform float uCheckerSmooth;// the checker speed
-uniform sampler2D backgroundTile;    
-uniform sampler2D backgroundOverlay; 
-uniform sampler2D characterTexture;  
+uniform sampler2D backgroundTile; //saimples the backgroundtile texture 
+uniform sampler2D backgroundOverlay; //saimples the backgroundOverlay texture  
+uniform sampler2D characterTexture;  //saimples the characterTexture texture 
 
-
-uniform bool isBackground;
-uniform float uOverlayMix;  
-uniform float uTileScale;  
+uniform bool isBackground; //either is ture or flase and tests to see if the texture being loaded is the background or not
+uniform float uOverlayMix;  //the amount that the overalymix will be 
+uniform float uTileScale;  //the scale of the tiles in the background pattern 
 
 
 void main()
 {
- if (isBackground) {
+    if (isBackground) { //test if it is the background/ if isBackground is true and if it is then 
+ //it does the background logic 
 
-vec2 animationtex = TexCoord;
-animationtex.x += uTime * uSpeed * 0.75;
-animationtex.y+= sin(uTime * uSpeed) * 0.7;
+    vec2 animationtex = TexCoord; //it creates a vec2 called animationtex and sets it to the value of TexCoord that is a in vec 2
+    animationtex.x += uTime * uSpeed * 0.75; //it sets the x coord of animationtex to be = to itself + utime * uspeed * 0.75 to start animatiing the x postion
+    animationtex.y+= sin(uTime * uSpeed) * 0.7; //it sets the y coord of animationtex to be = to itself + the sin of (uTime * uSpped) * 0.7 which animates it to the sin wave to make a 
+//little sin wave/bobbing animation
 
-vec4 tileColor = texture(backgroundTile, animationtex);
+    vec4 tileColor = texture(backgroundTile, animationtex); //it makes a vec4 callted titleclor and it sets it to the vaule of texture with the vaules of the backgroundTile 
+//and animationtex passes into it setting the tilecolor
         
 
-vec2 overlayCoords = TexCoord / uTileScale; // Convert back to 0-1 range for overlay
+    vec2 overlayCoords = TexCoord / uTileScale; //it sets vec2 of overlayCoords to be the value of texCord / utilescale to get where the overlay "needs to happen"
 
 
-vec4 overlayColor = texture(backgroundOverlay, animationtex);
+    vec4 overlayColor = texture(backgroundOverlay, animationtex); //creates a vec4 of overlaycolor and it sets it to the texutre with the backgroundOverlay and animationtex values passed in
 
-overlayCoords.x +=uTime*uSpeed;
+    overlayCoords.x += uTime * uSpeed; //then it sets the overlayCoords of x to be = to itself plus utime * uspeed to start animating it 
 
-overlayCoords.y += sin(overlayCoords.x*4.0)*0.3;
+    overlayCoords.y += sin(overlayCoords.x * 4.0) * 0.3; //then it sets the overlayCoords of y to be = to itself plus sin of overlaycoords.x times 4 and that all times 0.3 to animate
+//it on the sin wave
         
-        // Mix the two background textures
-vec4 finalColor = mix(tileColor, overlayColor, uOverlayMix);
+// Mix the two background textures by setting the final color to be a mix of tilecolor, overlaycolor, and uoverlaymix 
+    vec4 finalColor = mix(tileColor, overlayColor, uOverlayMix);
         
-        FragColor = finalColor;
+    FragColor = finalColor; //it sets the final color/fragcolor to be the value of finalcolor 
     }
-    else {
+    else { //if it is not the background then it does the logic for the character texture 
     
-   vec4 charColor = texture(characterTexture, TexCoord);
+     vec4 charColor = texture(characterTexture, TexCoord); //sets a vex4 of charcolor to be the value of texture with the values of characterTexture and TexCoord passed in 
   
-   charColor.a *= 0.9; // Make the charactersprite texture semi-transparent
-   charColor *= ourColor;      
-   FragColor = charColor;
+     charColor.a *= 0.9; // Make the charactersprite texture semi-transparent by taking its .a/alpha chanle and setting it to be = to itself times 0.9
+     charColor *= ourColor; //sets the charColor to be the value of iteslf time ourcolor       
+     FragColor = charColor; //sets fragColor to be the value of charColor 
     }
 //FragColor = texture(ourTexture, TexCoord*vec4);
 

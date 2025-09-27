@@ -180,9 +180,12 @@ int main()
     // or set it via the texture class
     ourShader.setInt("texture2", 1);*/
 
-    Texture2D backgroundTile("assets/textures/Homer.png", GL_LINEAR_MIPMAP_LINEAR, GL_REPEAT);
-    Texture2D backgroundOverlay("assets/textures/Testing.png", GL_LINEAR, GL_CLAMP_TO_EDGE);
-    Texture2D characterSprite("assets/textures/textures.png", GL_NEAREST, GL_CLAMP_TO_EDGE);
+    Texture2D backgroundTile("assets/textures/Homer.png", GL_LINEAR_MIPMAP_LINEAR, GL_REPEAT); //use the class to create the texute that passes in the constrotor values of the flie
+    //location and what should be done with the texture aka GL_LINEAR_MIPMAP_LINEAR, GL_REPEAT
+    Texture2D backgroundOverlay("assets/textures/Testing.png", GL_LINEAR, GL_CLAMP_TO_EDGE);//use the class to create the texute that passes in the constrotor values of the flie
+    //location and what should be done with the texture aka GL_LINEAR, GL_CLAMP_TO_EDGE
+    Texture2D characterSprite("assets/textures/textures.png", GL_NEAREST, GL_CLAMP_TO_EDGE);//use the class to create the texute that passes in the constrotor values of the flie
+    //location and what should be done with the texture aka GL_NEAREST, GL_CLAMP_TO_EDGE
 
 
     ourShader.use();
@@ -207,18 +210,11 @@ int main()
 
         //update time uniform
         float timeValue = glfwGetTime();
-        //int timeLoc = glGetUniformLocation(shaderProgram, uTime);
-        //glUniform1f(timeLoc, timeValue);
-        //pos.y += sin(uTime*5 + pos.x)*2;
-        /*glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, texture);
-        glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, texture2);*/
         ourShader.use();
         ourShader.setFloat("uTime", timeValue);
 
-        backgroundTile.Bind(0);
-        backgroundOverlay.Bind(1);
+        backgroundTile.Bind(0); //binds the backgroundTile to 0 using the texture class in a differnt file 
+        backgroundOverlay.Bind(1);//binds the backgroundOverlay to 1 using the texture class in a differnt file 
 
         ourShader.setFloat("uTime", timeValue); //time        
         ourShader.setFloat("uxScale", 0.75f);// scale of the gradient either 0.75 looks good but so does 100
@@ -233,11 +229,9 @@ int main()
         ourShader.setBool("isBackground", true); //tell if it is the background 
 
         // render the triangle
-       // ourShader.use();
-       // ourShader.setFloat("uTime", timeValue);
         glBindVertexArray(VAO);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, NULL);
-        //glDrawArrays(GL_TRIANGLES, 0, 3);
+       
 
         // glfw: swap buffers and poll IO events (keys pressed/released, mouse moved etc.)
         // -------------------------------------------------------------------------------
@@ -245,7 +239,7 @@ int main()
        // glfwPollEvents();
 
 
-        characterSprite.Bind(2);
+        characterSprite.Bind(2); //binds the characterSprite to 2 using the texture class in a differnt file 
 
         ourShader.setFloat("uCharacterScale", 0.5f); //set scale of texture
         ourShader.setFloat("uAnimationSpeed", 3.0f); //the speed of the animation  

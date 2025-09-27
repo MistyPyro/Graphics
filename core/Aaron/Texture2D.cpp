@@ -30,42 +30,40 @@ Texture2D::Texture2D(const char* filePath, int filterMode, int wrapMode)
 
     if (data) {
         GLenum format;
+        //tests how many color chanels the image for the texture has so that it can use the right number of channels in the glTexImage2D
         if (m_channels == 1) format = GL_RED;
         else if (m_channels == 3) format = GL_RGB;
         else if (m_channels == 4) format = GL_RGBA;
         glTexImage2D(GL_TEXTURE_2D, 0, format, m_width, m_height, 0, format, GL_UNSIGNED_BYTE, data);
         // Upload texture data to GPU
-        //glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, m_width, m_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
+        //glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, m_width, m_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data); //the hardcoded chanel version 
 
         // Generate mipmaps for better quality at distance
         glGenerateMipmap(GL_TEXTURE_2D);
 
-        std::cout << "Texture loaded successfully: " << filePath
-            << " (" << m_width << "x" << m_height
-            << ", " << m_channels << " channels)" << std::endl;
+        std::cout << "Texture loaded successfully: " << filePath << " (" << m_width << "x" << m_height << ", " << m_channels << " channels)" << std::endl; //if the texture loads
+        //it couts/prints that it loaded successfuly and then it also prints the filepath and the width and height of the image and the number of chanles used 
     }
     else {
-        std::cout << "Failed to load texture: " << filePath << std::endl;
+        std::cout << "Failed to load texture: " << filePath << std::endl; //if the textures don't load then it prints/couts that they failed 
     }
 
-    // Free image data
+    // makes the Free image data
     stbi_image_free(data);
 
     // Unbind texture
     glBindTexture(GL_TEXTURE_2D, 0);
 
-
-
 }
 
-
+//the texture2D deconstructor 
 Texture2D::~Texture2D() {
-    if (m_id != 0) {
+    if (m_id != 0) { //it tests if the m_id is not 0 and if it is not then it deletes the textres (1, m_id)
         glDeleteTextures(1, &m_id);
     }
 }
 
-void Texture2D::Bind(unsigned int slot) {
-    glActiveTexture(GL_TEXTURE0 + slot);
-    glBindTexture(GL_TEXTURE_2D, m_id);
+void Texture2D::Bind(unsigned int slot) { //it binds the textures to the passed in slot value 
+    glActiveTexture(GL_TEXTURE0 + slot); //it aticates the gl_textur0 at it plus the slot 
+    glBindTexture(GL_TEXTURE_2D, m_id);//it binfs the teture to the m_id 
 }
