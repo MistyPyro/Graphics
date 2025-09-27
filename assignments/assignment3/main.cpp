@@ -180,13 +180,16 @@ int main()
     // or set it via the texture class
     ourShader.setInt("texture2", 1);*/
 
-    Texture2D texture1("assets/textures/texture.png", GL_LINEAR, GL_REPEAT);
-    Texture2D texture2("assets/textures/textures.png", GL_LINEAR, GL_REPEAT);
+    Texture2D backgroundTile("assets/textures/texture.png", GL_LINEAR_MIPMAP_LINEAR, GL_REPEAT);
+    Texture2D backgroundOverlay("assets/textures/textures.png", GL_LINEAR, GL_CLAMP_TO_EDGE);
+    Texture2D characterSprite("assets/textures/textures.png", GL_NEAREST, GL_CLAMP_TO_EDGE);
 
 
     ourShader.use();
-    ourShader.setInt("texture1", 0);
-    ourShader.setInt("texture2", 1);
+    ourShader.setInt("backgroundTile", 0);
+    ourShader.setInt("backgroundOverlay", 1);
+    ourShader.setInt("characterTexture", 2);
+
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     // render loop
@@ -211,20 +214,11 @@ int main()
         glBindTexture(GL_TEXTURE_2D, texture);
         glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_2D, texture2);*/
-        texture1.Bind(0);
-        texture2.Bind(1);
-
-        // render the triangle
         ourShader.use();
         ourShader.setFloat("uTime", timeValue);
-        glBindVertexArray(VAO);
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, NULL);
-        //glDrawArrays(GL_TRIANGLES, 0, 3);
 
-        // glfw: swap buffers and poll IO events (keys pressed/released, mouse moved etc.)
-        // -------------------------------------------------------------------------------
-        glfwSwapBuffers(window);
-        glfwPollEvents();
+        backgroundTile.Bind(0);
+        backgroundOverlay.Bind(1);
 
         ourShader.setFloat("uTime", timeValue); //time        
         ourShader.setFloat("uxScale", 0.75f);// scale of the gradient either 0.75 looks good but so does 100
@@ -234,13 +228,42 @@ int main()
         ourShader.setFloat("uBreathSpeed", 0.5f);// Breathing animation speed
         ourShader.setFloat("uCheckerSmooth", 3.5f);// Checkerboard edge softness
 
-      
+        ourShader.setFloat("uTileScale", 10.0f); //how many tiles 
+        ourShader.setFloat("uOverlayMix", 0.4f); //how much blend of textures 
+        ourShader.setBool("isBackground", true); //tell if it is the background 
+
+        // render the triangle
+       // ourShader.use();
+       // ourShader.setFloat("uTime", timeValue);
+        glBindVertexArray(VAO);
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, NULL);
+        //glDrawArrays(GL_TRIANGLES, 0, 3);
+
+        // glfw: swap buffers and poll IO events (keys pressed/released, mouse moved etc.)
+        // -------------------------------------------------------------------------------
+       // glfwSwapBuffers(window);
+       // glfwPollEvents();
+
+
+        characterSprite.Bind(2);
+
+        ourShader.setFloat("uCharacterScale", 0.5f); //set scale of texture
+        ourShader.setFloat("uAnimationSpeed", 2.0f); //the speed of the animation  
+        ourShader.setBool("isBackground", false); //tell if it is the background 
+
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, NULL);
+       
+        glfwSwapBuffers(window);
+        glfwPollEvents();
+
     }
 
     // optional: de-allocate all resources once they've outlived their purpose:
     // ------------------------------------------------------------------------
     glDeleteVertexArrays(1, &VAO);
     glDeleteBuffers(1, &VBO);
+
+
 
     // glfw: terminate, clearing all previously allocated GLFW resources.
     // ------------------------------------------------------------------

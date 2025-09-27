@@ -4,6 +4,7 @@ in vec4 ourColor;
 in vec2 uv;
 in vec2 TexCoord;
 
+
 uniform sampler2D ourTexture;
 
 uniform float uTime;//time for animation 
@@ -13,12 +14,42 @@ uniform float uSpeed;// the animation speed
 uniform float uMixFactor;// the color mixing
 uniform float uBreathSpeed;// the gradient speed
 uniform float uCheckerSmooth;// the checker speed
+uniform sampler2D backgroundTile;    
+uniform sampler2D backgroundOverlay; 
+uniform sampler2D characterTexture;  
+
+
+uniform bool isBackground;
+uniform float uOverlayMix;  
+uniform float uTileScale;  
+
 
 void main()
 {
+ if (isBackground) {
+        
+vec4 tileColor = texture(backgroundTile, TexCoord);
+        
+       
+vec2 overlayCoords = TexCoord / uTileScale; // Convert back to 0-1 range for overlay
+vec4 overlayColor = texture(backgroundOverlay, overlayCoords);
+        
+        // Mix the two background textures
+vec4 finalColor = mix(tileColor, overlayColor, uOverlayMix);
+        
+        FragColor = finalColor;
+    }
+    else {
+    
+        vec4 charColor = texture(characterTexture, TexCoord);
+ 
+        charColor *= ourColor;
+        
+        FragColor = charColor;
+    }
 //FragColor = texture(ourTexture, TexCoord*vec4);
 
-    vec2 UVmod = uv; //sets the UVmod to the uv value due to the input variables is ment to be read-only
+   /* vec2 UVmod = uv; //sets the UVmod to the uv value due to the input variables is ment to be read-only
 
     UVmod.x+=uTime*uSpeed; //this moves the pattern horizontally over time using uTime and uSpeed 
 
@@ -54,7 +85,7 @@ float d = smoothstep(sin(uTime*0.35), gridSharpness, length(fract(uv * uxScale))
 
     //applys the smoothstep using the s 
     s = smoothstep(0.0,uCheckerSmooth,s); 
-    FragColor = texture(ourTexture, TexCoord)*vec4 (colMix * (0.7 + s * 0.7),1.0);
+    FragColor = texture(ourTexture, TexCoord)*vec4 (colMix * (0.7 + s * 0.7),1.0);*/
 
     //applys brightness changes and sets the aphla value to 1.0
     //FragColor = vec4(colMix * (0.7 + s * 0.7),1.0);
