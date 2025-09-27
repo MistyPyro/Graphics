@@ -58,6 +58,8 @@ int main()
     // build and compile our shader program
     // ------------------------------------
     Shader ourShader("assets/vertexShader.vert", "assets/fragmentShader.frag");
+    Shader backgroundShader("assets/backgroundVertex.vert", "assets/backgroundFragment.frag");
+    Shader characterShader("assets/characterVertex.vert", "assets/characterFragment.frag");
 
     // set up vertex data (and buffer(s)) and configure vertex attributes
     // ------------------------------------------------------------------
@@ -186,12 +188,20 @@ int main()
     //location and what should be done with the texture aka GL_LINEAR, GL_CLAMP_TO_EDGE
     Texture2D characterSprite("assets/textures/textures.png", GL_NEAREST, GL_CLAMP_TO_EDGE);//use the class to create the texute that passes in the constrotor values of the flie
     //location and what should be done with the texture aka GL_NEAREST, GL_CLAMP_TO_EDGE
+     
+    // Set up texture units for background shader
+    backgroundShader.use();
+    backgroundShader.setInt("backgroundTile", 0);
+    backgroundShader.setInt("backgroundOverlay", 1);
 
+    // Set up texture units for character shader
+    characterShader.use();
+    characterShader.setInt("characterTexture", 0);
 
-    ourShader.use();
+   /* ourShader.use();
     ourShader.setInt("backgroundTile", 0);
     ourShader.setInt("backgroundOverlay", 1);
-    ourShader.setInt("characterTexture", 2);
+    ourShader.setInt("characterTexture", 2);*/
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -210,7 +220,14 @@ int main()
 
         //update time uniform
         float timeValue = glfwGetTime();
-        ourShader.use();
+      //  ourShader.use();
+
+        backgroundShader.use(); // Use background shader program
+        backgroundShader.setFloat("uTime", timeValue); //time
+        backgroundShader.setFloat("uTileScale", 10.0f);//how many tiles 
+        backgroundShader.setFloat("uOverlayMix", 0.5f);//how much blend of textures 
+        backgroundShader.setFloat("uSpeed", 0.3f); //speed
+
         ourShader.setFloat("uTime", timeValue);
 
         backgroundTile.Bind(0); //binds the backgroundTile to 0 using the texture class in a differnt file 
@@ -224,9 +241,9 @@ int main()
         ourShader.setFloat("uBreathSpeed", 0.5f);// Breathing animation speed
         ourShader.setFloat("uCheckerSmooth", 3.5f);// Checkerboard edge softness
 
-        ourShader.setFloat("uTileScale", 10.0f); //how many tiles 
-        ourShader.setFloat("uOverlayMix", 0.5f); //how much blend of textures 
-        ourShader.setBool("isBackground", true); //tell if it is the background 
+       // ourShader.setFloat("uTileScale", 10.0f); //how many tiles 
+        //ourShader.setFloat("uOverlayMix", 0.5f); //how much blend of textures 
+       // ourShader.setBool("isBackground", true); //tell if it is the background 
 
         // render the triangle
         glBindVertexArray(VAO);
@@ -237,13 +254,17 @@ int main()
         // -------------------------------------------------------------------------------
        // glfwSwapBuffers(window);
        // glfwPollEvents();
+        characterShader.use(); // Use character shader program
 
+        characterShader.setFloat("uTime", timeValue); //time
+        characterShader.setFloat("uCharacterScale", 0.5f); //set scale of texture
+        characterShader.setFloat("uAnimationSpeed", 3.0f);//the speed of the animation 
 
-        characterSprite.Bind(2); //binds the characterSprite to 2 using the texture class in a differnt file 
+        characterSprite.Bind(0); //binds the characterSprite to 2 using the texture class in a differnt file 
 
-        ourShader.setFloat("uCharacterScale", 0.5f); //set scale of texture
-        ourShader.setFloat("uAnimationSpeed", 3.0f); //the speed of the animation  
-        ourShader.setBool("isBackground", false); //tell if it is the background 
+      //  ourShader.setFloat("uCharacterScale", 0.5f); //set scale of texture
+       // ourShader.setFloat("uAnimationSpeed", 3.0f); //the speed of the animation  
+       // ourShader.setBool("isBackground", false); //tell if it is the background 
 
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, NULL);
        
