@@ -27,12 +27,22 @@ uniform float uTileScale;
 void main()
 {
  if (isBackground) {
+
+vec2 animationtex = TexCoord;
+animationtex.x += uTime * uSpeed * 0.75;
+animationtex.y+= sin(uTime * uSpeed) * 0.7;
+
+vec4 tileColor = texture(backgroundTile, animationtex);
         
-vec4 tileColor = texture(backgroundTile, TexCoord);
-        
-       
+
 vec2 overlayCoords = TexCoord / uTileScale; // Convert back to 0-1 range for overlay
-vec4 overlayColor = texture(backgroundOverlay, overlayCoords);
+
+
+vec4 overlayColor = texture(backgroundOverlay, animationtex);
+
+overlayCoords.x +=uTime*uSpeed;
+
+overlayCoords.y += sin(overlayCoords.x*4.0)*0.3;
         
         // Mix the two background textures
 vec4 finalColor = mix(tileColor, overlayColor, uOverlayMix);
