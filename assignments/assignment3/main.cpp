@@ -57,7 +57,7 @@ int main()
 
     // build and compile our shader program
     // ------------------------------------
-    Shader ourShader("assets/vertexShader.vert", "assets/fragmentShader.frag");
+    //Shader ourShader("assets/vertexShader.vert", "assets/fragmentShader.frag");
     Shader backgroundShader("assets/backgroundVertex.vert", "assets/backgroundFragment.frag");
     Shader characterShader("assets/characterVertex.vert", "assets/characterFragment.frag");
 
@@ -171,19 +171,18 @@ int main()
         backgroundShader.setFloat("uOverlayMix", 0.5f);//how much blend of textures 
         backgroundShader.setFloat("uSpeed", 0.3f); //speed
 
-        ourShader.setFloat("uTime", timeValue);
+      //  ourShader.setFloat("uTime", timeValue);
 
         backgroundTile.Bind(0); //binds the backgroundTile to 0 using the texture class in a differnt file 
         backgroundOverlay.Bind(1);//binds the backgroundOverlay to 1 using the texture class in a differnt file 
 
-        ourShader.setFloat("uTime", timeValue); //time        
-        ourShader.setFloat("uxScale", 0.75f);// scale of the gradient either 0.75 looks good but so does 100
-        ourShader.setFloat("uScale", 30.0f);//Pattern size 
-        ourShader.setFloat("uSpeed", 0.3f);// Animation speed
-        ourShader.setFloat("uMixFactor", 20.0f);// Color mixing amount
-        ourShader.setFloat("uBreathSpeed", 0.5f);// Breathing animation speed
-        ourShader.setFloat("uCheckerSmooth", 3.5f);// Checkerboard edge softness
-
+       // ourShader.setFloat("uTime", timeValue); //time        
+       // ourShader.setFloat("uxScale", 0.75f);// scale of the gradient either 0.75 looks good but so does 100
+        //ourShader.setFloat("uScale", 30.0f);//Pattern size 
+        //ourShader.setFloat("uSpeed", 0.3f);// Animation speed
+        //ourShader.setFloat("uMixFactor", 20.0f);// Color mixing amount
+        //ourShader.setFloat("uBreathSpeed", 0.5f);// Breathing animation speed
+        //ourShader.setFloat("uCheckerSmooth", 3.5f);// Checkerboard edge softness
        // ourShader.setFloat("uTileScale", 10.0f); //how many tiles 
         //ourShader.setFloat("uOverlayMix", 0.5f); //how much blend of textures 
        // ourShader.setBool("isBackground", true); //tell if it is the background 
@@ -201,7 +200,7 @@ int main()
 
         characterShader.setFloat("uTime", timeValue); //time
         characterShader.setFloat("uCharacterScale", 0.3f); //set scale of texture
-        characterShader.setFloat("uAnimationSpeed", 3.2f);//the speed of the animation 
+        characterShader.setFloat("uAnimationSpeed", 3.25f);//the speed of the animation 
 
         characterSprite.Bind(0); //binds the characterSprite to 2 using the texture class in a differnt file 
 
@@ -216,7 +215,7 @@ int main()
         // Set different uniforms for second character
         characterShader.setFloat("uTime", timeValue);
         characterShader.setFloat("uCharacterScale", 0.2f); // charactersScale
-        characterShader.setFloat("uAnimationSpeed", 1.75f); // characters animation speed
+        characterShader.setFloat("uAnimationSpeed", 1.65f); // characters animation speed
 
 
         // Bind second character texture
