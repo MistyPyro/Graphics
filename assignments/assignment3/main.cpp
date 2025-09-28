@@ -130,7 +130,7 @@ int main()
     //location and what should be done with the texture aka GL_LINEAR, GL_CLAMP_TO_EDGE
     Texture2D characterSprite("assets/textures/textures.png", GL_NEAREST, GL_CLAMP_TO_EDGE);//use the class to create the texute that passes in the constrotor values of the flie
     //location and what should be done with the texture aka GL_NEAREST, GL_CLAMP_TO_EDGE
-    Texture2D characterSprites("assets/textures/ME.png", GL_NEAREST, GL_CLAMP_TO_EDGE);
+    Texture2D characterSprites("assets/textures/texture.png", GL_NEAREST, GL_CLAMP_TO_EDGE);
      
     // Set up texture units for background shader
     backgroundShader.use();
