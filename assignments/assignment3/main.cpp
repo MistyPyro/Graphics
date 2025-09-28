@@ -123,71 +123,14 @@ int main()
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 9 * sizeof(float), (void*)(7 * sizeof(float)));
     glEnableVertexAttribArray(2);
 
-   /* unsigned int texture, texture2;
-    glGenTextures(1, &texture);
-    glBindTexture(GL_TEXTURE_2D, texture);
-    // set the texture wrapping/filtering options (on the currently bound texture object)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-    //set texture filtering parameters
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    //load and genrate the texture abd geberate mipmaps
-    int width, height, nrChannels;
-    stbi_set_flip_vertically_on_load(true); // tell stb_image.h to flip loaded texture's on the y-axis.
-    unsigned char* data = stbi_load("assets/textures/texture.png", &width, &height, &nrChannels, 0);
-    if (data)
-    {
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
-        glGenerateMipmap(GL_TEXTURE_2D);
-    }
-    else
-    {
-        std::cout << "Failed to load texture" << std::endl;
-    }
-    stbi_image_free(data);
-
-   
-    // texture 2
-    // ---------
-    glGenTextures(1, &texture2);
-    glBindTexture(GL_TEXTURE_2D, texture2);
-    // set the texture wrapping parameters
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);	// set texture wrapping to GL_REPEAT (default wrapping method)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-    // set texture filtering parameters
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    // load image, create texture and generate mipmaps
-    data = stbi_load("assets/textures/textures.png", &width, &height, &nrChannels, 0);
-    if (data)
-    {
-        // note that the awesomeface.png has transparency and thus an alpha channel, so make sure to tell OpenGL the data type is of GL_RGBA
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
-        glGenerateMipmap(GL_TEXTURE_2D);
-
-    
-    }
-    else
-    {
-        std::cout << "Failed to load texture" << std::endl;
-    }
-    stbi_image_free(data);
-
-    // tell opengl for each sampler to which texture unit it belongs to (only has to be done once)
-    // -------------------------------------------------------------------------------------------
-    ourShader.use(); // don't forget to activate/use the shader before setting uniforms!
-    // either set it manually like so:
-    glUniform1i(glGetUniformLocation(ourShader.ID, "texture1"), 0);
-    // or set it via the texture class
-    ourShader.setInt("texture2", 1);*/
 
     Texture2D backgroundTile("assets/textures/Homer.png", GL_LINEAR_MIPMAP_LINEAR, GL_REPEAT); //use the class to create the texute that passes in the constrotor values of the flie
     //location and what should be done with the texture aka GL_LINEAR_MIPMAP_LINEAR, GL_REPEAT
-    Texture2D backgroundOverlay("assets/textures/Testing.png", GL_LINEAR, GL_CLAMP_TO_EDGE);//use the class to create the texute that passes in the constrotor values of the flie
+    Texture2D backgroundOverlay("assets/textures/RainGreen.png", GL_LINEAR, GL_CLAMP_TO_EDGE);//use the class to create the texute that passes in the constrotor values of the flie
     //location and what should be done with the texture aka GL_LINEAR, GL_CLAMP_TO_EDGE
     Texture2D characterSprite("assets/textures/textures.png", GL_NEAREST, GL_CLAMP_TO_EDGE);//use the class to create the texute that passes in the constrotor values of the flie
     //location and what should be done with the texture aka GL_NEAREST, GL_CLAMP_TO_EDGE
+    Texture2D characterSprites("assets/textures/ME.png", GL_NEAREST, GL_CLAMP_TO_EDGE);
      
     // Set up texture units for background shader
     backgroundShader.use();
@@ -257,8 +200,8 @@ int main()
         characterShader.use(); // Use character shader program
 
         characterShader.setFloat("uTime", timeValue); //time
-        characterShader.setFloat("uCharacterScale", 0.5f); //set scale of texture
-        characterShader.setFloat("uAnimationSpeed", 3.0f);//the speed of the animation 
+        characterShader.setFloat("uCharacterScale", 0.3f); //set scale of texture
+        characterShader.setFloat("uAnimationSpeed", 3.2f);//the speed of the animation 
 
         characterSprite.Bind(0); //binds the characterSprite to 2 using the texture class in a differnt file 
 
@@ -266,6 +209,20 @@ int main()
        // ourShader.setFloat("uAnimationSpeed", 3.0f); //the speed of the animation  
        // ourShader.setBool("isBackground", false); //tell if it is the background 
 
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, NULL);
+
+        characterShader.use(); // Reuse same character shader
+
+        // Set different uniforms for second character
+        characterShader.setFloat("uTime", timeValue);
+        characterShader.setFloat("uCharacterScale", 0.2f); // charactersScale
+        characterShader.setFloat("uAnimationSpeed", 1.75f); // characters animation speed
+
+
+        // Bind second character texture
+        characterSprites.Bind(0);
+
+        // Draw second character quad
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, NULL);
        
         glfwSwapBuffers(window);
