@@ -32,7 +32,7 @@ float yaw = -90.0f;	// yaw is initialized to -90.0 degrees since a yaw of 0.0 re
 float pitch = 0.0f;
 float lastX = 800.0f / 2.0;
 float lastY = 600.0 / 2.0;
-float fov = 45.0f;
+float fov = 60.0f;
 
 // timing
 float deltaTime = 0.0f;	// time between current frame and last frame
@@ -145,8 +145,26 @@ int main()
         glm::vec3(1.3f, -2.0f, -2.5f),
         glm::vec3(1.5f,  2.0f, -2.5f),
         glm::vec3(1.5f,  0.2f, -1.5f),
-        glm::vec3(-1.3f,  1.0f, -1.5f)
+        glm::vec3(-1.3f,  1.0f, -1.5f),
+        glm::vec3(2.0f,  0.63f,  -0.1f),
+        glm::vec3(7.0f,  15.0f, -25.0f),
+        glm::vec3(-10.5f, -7.2f, 2.5f),
+        glm::vec3(-38.8f, 20.0f, 15.53f),
+        glm::vec3(22.4f, -8.4f, -30.5f),
+        glm::vec3(-11.7f,  1.0f, -10.5f),
+        glm::vec3(11.3f, -27.0f, -22.5f),
+        glm::vec3(11.5f,  21.0f, -21.5f),
+        glm::vec3(12.5f,  20.2f, -21.5f),
+        glm::vec3(-12.3f,  13.0f, -14.5f)
     };
+    for (int i = 0; i < 20; i++) {
+        cubePositions[i] = glm::vec3(
+            ew::RandomRange(-20.0f, 20.0f),
+            ew::RandomRange(-20.0f, 20.0f),
+            ew::RandomRange(-20.0f, 20.0f)
+        );
+    }
+
     unsigned int VBO, VAO;
     glGenVertexArrays(1, &VAO);
     glGenBuffers(1, &VBO);
@@ -251,7 +269,7 @@ int main()
         ourShader.use();
 
         // pass projection matrix to shader (note that in this case it could change every frame)
-        glm::mat4 projection = glm::perspective(glm::radians(fov), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
+        glm::mat4 projection = glm::perspective(glm::radians(fov), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 1000.0f);
         ourShader.setMat4("projection", projection);
 
         // camera/view transformation
@@ -260,7 +278,7 @@ int main()
 
         // render boxes
         glBindVertexArray(VAO);
-        for (unsigned int i = 0; i < 10; i++)
+        for (unsigned int i = 0; i < 20; i++)
         {
             // calculate the model matrix for each object and pass it to shader before drawing
             glm::mat4 model = glm::mat4(1.0f); // make sure to initialize matrix to identity matrix first
@@ -297,6 +315,14 @@ void processInput(GLFWwindow* window)
         glfwSetWindowShouldClose(window, true);
 
     float cameraSpeed = static_cast<float>(2.5 * deltaTime);
+
+    if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS)
+        cameraSpeed *= 2.0f;
+    if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
+        cameraPos -= cameraUp * cameraSpeed;
+    if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
+        cameraPos += cameraUp * cameraSpeed;
+
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
         cameraPos += cameraSpeed * cameraFront;
     if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
@@ -362,8 +388,8 @@ void scroll_callback(GLFWwindow* window, double xoffset, double yoffset)
     fov -= (float)yoffset;
     if (fov < 1.0f)
         fov = 1.0f;
-    if (fov > 45.0f)
-        fov = 45.0f;
+    if (fov > 120.0f)
+        fov = 120.0f;
 }
 
 /*void framebuffer_size_callback(GLFWwindow* window, int width, int height);
