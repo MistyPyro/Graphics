@@ -25,7 +25,8 @@ uniform float uTileScale;  //the scale of the tiles in the background pattern
 
 void main()
 {
-    if (isBackground) { //test if it is the background/ if isBackground is true and if it is then 
+FragColor = texture(ourTexture, TexCoord);
+   /* if (isBackground) { //test if it is the background/ if isBackground is true and if it is then 
  //it does the background logic 
 
     vec2 animationtex = TexCoord; //it creates a vec2 called animationtex and sets it to the value of TexCoord that is a in vec 2
@@ -101,5 +102,5 @@ float d = smoothstep(sin(uTime*0.35), gridSharpness, length(fract(uv * uxScale))
     FragColor = texture(ourTexture, TexCoord)*vec4 (colMix * (0.7 + s * 0.7),1.0);*/
 
     //applys brightness changes and sets the aphla value to 1.0
-    //FragColor = vec4(colMix * (0.7 + s * 0.7),1.0);
+    //FragColor = vec4(colMix * (0.7 + s * 0.7),1.0);*/
 }

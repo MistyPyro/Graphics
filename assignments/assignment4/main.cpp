@@ -28,6 +28,7 @@ glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, -1.0f);
 glm::vec3 cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
 
 bool firstMouse = true;
+bool isPerspective = true;
 float yaw = -90.0f;	// yaw is initialized to -90.0 degrees since a yaw of 0.0 results in a direction vector pointing to the right so we initially rotate a bit to the left.
 float pitch = 0.0f;
 float lastX = 800.0f / 2.0;
@@ -148,14 +149,14 @@ int main()
         glm::vec3(-1.3f,  1.0f, -1.5f),
         glm::vec3(2.0f,  0.63f,  -0.1f),
         glm::vec3(7.0f,  15.0f, -25.0f),
-        glm::vec3(-10.5f, -7.2f, 2.5f),
-        glm::vec3(-38.8f, 20.0f, 15.53f),
-        glm::vec3(22.4f, -8.4f, -30.5f),
-        glm::vec3(-11.7f,  1.0f, -10.5f),
-        glm::vec3(11.3f, -27.0f, -22.5f),
-        glm::vec3(11.5f,  21.0f, -21.5f),
-        glm::vec3(12.5f,  20.2f, -21.5f),
-        glm::vec3(-12.3f,  13.0f, -14.5f)
+        glm::vec3(-1.5f, -7.2f, 2.5f),
+        glm::vec3(-8.8f, 0.0f, 5.53f),
+        glm::vec3(2.4f, -8.4f, -3.5f),
+        glm::vec3(-1.7f,  1.0f, -1.5f),
+        glm::vec3(1.3f, -7.0f, -2.5f),
+        glm::vec3(1.5f,  2.0f, -2.5f),
+        glm::vec3(2.5f,  2.2f, -1.5f),
+        glm::vec3(-2.3f,  3.0f, -4.5f)
     };
     for (int i = 0; i < 20; i++) {
         cubePositions[i] = glm::vec3(
@@ -184,7 +185,7 @@ int main()
 
     // load and create a texture 
     // -------------------------
-    unsigned int texture1, texture2;
+ /*   unsigned int texture1, texture2;
     // texture 1
     // ---------
     glGenTextures(1, &texture1);
@@ -231,14 +232,22 @@ int main()
     {
         std::cout << "Failed to load texture" << std::endl;
     }
-    stbi_image_free(data);
+    stbi_image_free(data);*/
 
     // tell opengl for each sampler to which texture unit it belongs to (only has to be done once)
     // -------------------------------------------------------------------------------------------
+
+    Texture2D texture1("assets/textures/Homer.png", GL_LINEAR_MIPMAP_LINEAR, GL_REPEAT);
+    Texture2D texture2("assets/textures/Homer.png", GL_LINEAR_MIPMAP_LINEAR, GL_REPEAT);
+
     ourShader.use();
     ourShader.setInt("texture1", 0);
     ourShader.setInt("texture2", 1);
 
+    float cubeScales[20];
+    for (int i = 0; i < 20; i++) {
+        cubeScales[i] = ew::RandomRange(0.5f, 2.5f);
+    }
 
     // render loop
     // -----------
@@ -260,16 +269,27 @@ int main()
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         // bind textures on corresponding texture units
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, texture1);
-        glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, texture2);
+       // glActiveTexture(GL_TEXTURE0);
+      //  glBindTexture(GL_TEXTURE_2D, texture1);
+       // glActiveTexture(GL_TEXTURE1);
+       // glBindTexture(GL_TEXTURE_2D, texture2);
+        texture1.Bind(0);
+        texture2.Bind(1);
 
         // activate shader
         ourShader.use();
 
         // pass projection matrix to shader (note that in this case it could change every frame)
-        glm::mat4 projection = glm::perspective(glm::radians(fov), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 1000.0f);
+        glm::mat4 projection;
+        if (isPerspective)
+        {
+            projection = glm::perspective(glm::radians(fov), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 1000.0f);
+        }
+        else
+        {
+            float orthoSize = 10.0f;
+            projection = glm::ortho(-orthoSize, orthoSize, -orthoSize, orthoSize, 0.1f, 1000.0f);
+        }
         ourShader.setMat4("projection", projection);
 
         // camera/view transformation
@@ -283,6 +303,7 @@ int main()
             // calculate the model matrix for each object and pass it to shader before drawing
             glm::mat4 model = glm::mat4(1.0f); // make sure to initialize matrix to identity matrix first
             model = glm::translate(model, cubePositions[i]);
+            model = glm::scale(model, glm::vec3(cubeScales[i]));
             float angle = 20.0f * i;
             model = glm::rotate(model, glm::radians(angle), glm::vec3(1.0f, 0.3f, 0.5f));
             ourShader.setMat4("model", model);
@@ -311,6 +332,9 @@ int main()
 // ---------------------------------------------------------------------------------------------------------
 void processInput(GLFWwindow* window)
 {
+    if (glfwGetKey(window, GLFW_KEY_P) == GLFW_PRESS)
+        isPerspective = !isPerspective;
+
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
         glfwSetWindowShouldClose(window, true);
 
