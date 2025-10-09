@@ -17,6 +17,8 @@ uniform float uCheckerSmooth;// the checker speed
 uniform sampler2D backgroundTile; //saimples the backgroundtile texture 
 uniform sampler2D backgroundOverlay; //saimples the backgroundOverlay texture  
 uniform sampler2D characterTexture;  //saimples the characterTexture texture 
+uniform sampler2D texture1;
+uniform sampler2D texture2;
 
 uniform bool isBackground; //either is ture or flase and tests to see if the texture being loaded is the background or not
 uniform float uOverlayMix;  //the amount that the overalymix will be 
@@ -25,7 +27,7 @@ uniform float uTileScale;  //the scale of the tiles in the background pattern
 
 void main()
 {
-FragColor = texture(ourTexture, TexCoord);
+FragColor =  mix(texture(texture1, TexCoord), texture(texture2, TexCoord), 0.5);
    /* if (isBackground) { //test if it is the background/ if isBackground is true and if it is then 
  //it does the background logic 
 

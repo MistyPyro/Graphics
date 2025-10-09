@@ -24,12 +24,13 @@ const unsigned int SCR_HEIGHT = 600;
 
 // camera
 glm::vec3 cameraPos = glm::vec3(0.0f, 0.0f, 3.0f);
-glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, -1.0f);
+glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, 1.0f); //changes -1 to 1 
 glm::vec3 cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
 
 bool firstMouse = true;
 bool isPerspective = true;
-float yaw = -90.0f;	// yaw is initialized to -90.0 degrees since a yaw of 0.0 results in a direction vector pointing to the right so we initially rotate a bit to the left.
+float yaw = 90.0f;	//-90 to 90 
+// yaw is initialized to -90.0 degrees since a yaw of 0.0 results in a direction vector pointing to the right so we initially rotate a bit to the left.
 float pitch = 0.0f;
 float lastX = 800.0f / 2.0;
 float lastY = 600.0 / 2.0;
@@ -237,8 +238,8 @@ int main()
     // tell opengl for each sampler to which texture unit it belongs to (only has to be done once)
     // -------------------------------------------------------------------------------------------
 
-    Texture2D texture1("assets/textures/Homer.png", GL_LINEAR_MIPMAP_LINEAR, GL_REPEAT);
-    Texture2D texture2("assets/textures/Homer.png", GL_LINEAR_MIPMAP_LINEAR, GL_REPEAT);
+    Texture2D texture1("assets/textures/Homer.png", GL_LINEAR, GL_REPEAT);
+    Texture2D texture2("assets/textures/RainGreen.png", GL_LINEAR, GL_REPEAT);
 
     ourShader.use();
     ourShader.setInt("texture1", 0);
@@ -332,8 +333,17 @@ int main()
 // ---------------------------------------------------------------------------------------------------------
 void processInput(GLFWwindow* window)
 {
-    if (glfwGetKey(window, GLFW_KEY_P) == GLFW_PRESS)
+    static bool pKeyWasPressed = false;
+
+    if (glfwGetKey(window, GLFW_KEY_P) == GLFW_PRESS && !pKeyWasPressed)
+    {
         isPerspective = !isPerspective;
+        pKeyWasPressed = true;
+    }
+    else if (glfwGetKey(window, GLFW_KEY_P) == GLFW_RELEASE)
+    {
+        pKeyWasPressed = false;
+    }
 
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
         glfwSetWindowShouldClose(window, true);

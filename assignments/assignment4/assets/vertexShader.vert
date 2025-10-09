@@ -1,7 +1,7 @@
 #version 330 core
 layout (location = 0) in vec3 aPos; //the postion coordnate 
-layout (location = 2) in vec2 aTexCoord; //the texture coordnates 
-layout (location = 1) in vec4 aColor;//the vertex color
+layout (location = 1) in vec2 aTexCoord; //the texture coordnates 
+layout (location = 2) in vec4 aColor;//the vertex color
 layout (location = 3) in vec2 aUV; //extra UV coords
 
 out vec4 ourColor; //a pass color to the fragment shadder 
@@ -54,5 +54,5 @@ void main()
 
     ourColor = aColor;  // Pass vertex color to fragment shader*/
     gl_Position = projection * view * model * vec4(aPos, 1.0);
-    TexCoord = aTexCoord;
+    TexCoord = aTexCoord; //pass the textyre coodnates to the gragment shader
 }
