@@ -195,7 +195,7 @@ int main()
 
     float cubeScales[20];
     for (int i = 0; i < 20; i++) {
-        cubeScales[i] = ew::RandomRange(0.5f, 2.5f);
+        cubeScales[i] = ew::RandomRange(0.5f, 5.5f);
     }
 
     // render loop
