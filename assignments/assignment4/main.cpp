@@ -232,7 +232,10 @@ int main()
         else
         {
             float orthoSize = 10.0f;
-            projection = glm::ortho(-orthoSize, orthoSize, -orthoSize, orthoSize, 0.1f, 1000.0f);
+            float aspectRaito = (float)SCR_WIDTH / (float)SCR_HEIGHT;
+            projection = glm::ortho(-orthoSize * aspectRaito, orthoSize * aspectRaito, -orthoSize, orthoSize, 0.1f, 1000.0f);
+          //  projection = glm::ortho(-orthoSize, orthoSize, -orthoSize, orthoSize, 0.1f, 1000.0f); //have to detiermine the aspect ration for the left and right becasue right now
+            //it is just a square and needs to fit to the screen like projection 
         }
         ourShader.setMat4("projection", projection);
 
