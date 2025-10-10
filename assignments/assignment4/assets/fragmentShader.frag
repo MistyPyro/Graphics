@@ -27,7 +27,7 @@ uniform float uTileScale;  //the scale of the tiles in the background pattern
 
 void main()
 {
-FragColor =  mix(texture(texture1, TexCoord), texture(texture2, TexCoord), 0.5);
+FragColor =  mix(texture(texture1, TexCoord), texture(texture2, TexCoord), 0.25); //sets the fragcolor to be the mix of the two textures on the cubues using the textures and texcoords and it sets the amount mixed to be 0.25
    /* if (isBackground) { //test if it is the background/ if isBackground is true and if it is then 
  //it does the background logic 
 
