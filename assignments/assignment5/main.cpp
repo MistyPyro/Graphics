@@ -24,6 +24,9 @@ void processInput(GLFWwindow* window);
 // settings
 const unsigned int SCR_WIDTH = 800;
 const unsigned int SCR_HEIGHT = 600;
+bool blinn = false;
+bool blinnKeyPressed = false;
+bool rightMousePressed = false;
 
 // camera
 //Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
@@ -46,6 +49,11 @@ float lastFrame = 0.0f;
 
 // lighting
 glm::vec3 lightPos(1.2f, 1.0f, 2.0f);
+glm::vec3 lightColor(1.0f, 0.0f, 0.0f);
+float ambientK = 1.0f;
+float diffuseK = 1.0f;
+float specularK = 1.0f;
+float shininess = 2.0f;
 
 int main()
 {
@@ -235,12 +243,13 @@ int main()
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
-
+    glBindVertexArray(cubeVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
     // position attribute
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
     // texture coord attribute
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
     glEnableVertexAttribArray(1);
 
 
@@ -259,24 +268,13 @@ int main()
         cubeScales[i] = ew::RandomRange(0.5f, 5.5f);
     }
 
-
-    // position attribute
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);
-    // normal attribute
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
-    glEnableVertexAttribArray(1);
-
-
-    // second, configure the light's VAO (VBO stays the same; the vertices are the same for the light object which is also a 3D cube)
     unsigned int lightCubeVAO;
     glGenVertexArrays(1, &lightCubeVAO);
     glBindVertexArray(lightCubeVAO);
-
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    // note that we update the lamp's position attribute's stride to reflect the updated buffer data
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
+
 
 
     // render loop
@@ -289,33 +287,15 @@ int main()
         deltaTime = currentFrame - lastFrame;
         lastFrame = currentFrame;
 
-        //start drawing ImGUI
-        ImGui_ImplGlfw_NewFrame();
-        ImGui_ImplOpenGL3_NewFrame();
-        ImGui::NewFrame();
-
-        //create a window called settings 
-        ImGui::Begin("Settings");
-        ImGui::Text("add controls Here!");
-        ImGui::End();
-
-       
-
         // input
-        // -----
+       // -----
         processInput(window);
 
         // render
-        // ------
+       // ------
         glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        texture1.Bind(0); //binds the textures 
-        texture2.Bind(1); //binds the 2nd texute to 
-
-
-        // activate shader
-        ourShader.use();
 
         // pass projection matrix to shader (note that in this case it could change every frame)
         glm::mat4 projection;
@@ -328,17 +308,29 @@ int main()
             float orthoSize = 10.0f;
             float aspectRaito = (float)SCR_WIDTH / (float)SCR_HEIGHT;
             projection = glm::ortho(-orthoSize * aspectRaito, orthoSize * aspectRaito, -orthoSize, orthoSize, 0.1f, 1000.0f);
-          //  projection = glm::ortho(-orthoSize, orthoSize, -orthoSize, orthoSize, 0.1f, 1000.0f); //have to detiermine the aspect ration for the left and right becasue right now
-            //it is just a square and needs to fit to the screen like projection 
+            //  projection = glm::ortho(-orthoSize, orthoSize, -orthoSize, orthoSize, 0.1f, 1000.0f); //have to detiermine the aspect ration for the left and right becasue right now
+              //it is just a square and needs to fit to the screen like projection 
         }
-        ourShader.setMat4("projection", projection);
+       
 
         // camera/view transformation
         glm::mat4 view = glm::lookAt(cameraPos, cameraPos + cameraFront, cameraUp);
+       
+        // activate shader
+        ourShader.use();
         ourShader.setMat4("view", view);
+        ourShader.setMat4("projection", projection);
+        // set light uniforms
+       // ourShader.setVec3("viewPos", camera.Position);
+      //  ourShader.setVec3("lightPos", lightPos);
+       // ourShader.setInt("blinn", blinn);
+
+
+        texture1.Bind(0); //binds the textures 
+        texture2.Bind(1); //binds the 2nd texute to 
 
         // render boxes
-        glBindVertexArray(VAO);
+        glBindVertexArray(cubeVAO);
         for (unsigned int i = 0; i < 20; i++)
         {
             // calculate the model matrix for each object and pass it to shader before drawing
@@ -348,23 +340,20 @@ int main()
             float angle = 20.0f * i;
             model = glm::rotate(model, glm::radians(angle), glm::vec3(1.0f, 0.3f, 0.5f));
             ourShader.setMat4("model", model);
-
-            //actually render IMGUI elements using OpenGL
-            ImGui::Render();
-            ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
             glDrawArrays(GL_TRIANGLES, 0, 36);
+        }
 
-              // be sure to activate shader when setting uniforms/drawing objects
+        // be sure to activate shader when setting uniforms/drawing objects
         lightingShader.use();
         lightingShader.setVec3("objectColor", 1.0f, 0.5f, 0.31f);
-        lightingShader.setVec3("lightColor", 1.0f, 1.0f, 1.0f);
-        lightingShader.setVec3("lightPos", lightPos);
-        lightingShader.setVec3("viewPos", camera.Position);
-        // view/projection transformations
-        glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
-        glm::mat4 view = camera.GetViewMatrix();
+        lightingShader.setFloat("ambientK", ambientK);
+        lightingShader.setVec3ID("lightColor", lightColor);
+        lightingShader.setVec3ID("lightPos", lightPos);
+        lightingShader.setVec3ID("viewPos", cameraPos);
         lightingShader.setMat4("projection", projection);
         lightingShader.setMat4("view", view);
+        lightingShader.setInt("blinn", blinn);
+
 
         // world transformation
         glm::mat4 model = glm::mat4(1.0f);
@@ -373,7 +362,6 @@ int main()
         // render the cube
         glBindVertexArray(cubeVAO);
         glDrawArrays(GL_TRIANGLES, 0, 36);
-
 
         // also draw the lamp object
         lightCubeShader.use();
@@ -385,9 +373,36 @@ int main()
         lightCubeShader.setMat4("model", model);
 
         glBindVertexArray(lightCubeVAO);
-        glDrawArrays(GL_TRIANGLES, 0, 36);  
+        glDrawArrays(GL_TRIANGLES, 0, 36);
+
+        //start drawing ImGUI
+        ImGui_ImplGlfw_NewFrame();
+        ImGui_ImplOpenGL3_NewFrame();
+        ImGui::NewFrame();
+
+        //create a window called settings 
+        ImGui::Begin("Settings");
+        ImGui::Text("add controls Here!");
+        ImGui::DragFloat3("Light Position", &lightPos.x, 0.1f);
+        ImGui::ColorEdit3("Light Color", &lightColor.r);
+        ImGui::SliderFloat("Ambient K", &ambientK, 0.0f, 1.0f);
+        ImGui::SliderFloat("DiffuseK", &diffuseK, 0.0f, 1.0f);
+        ImGui::SliderFloat("SpecularK", &specularK, 0.0f, 1.0f);
+        ImGui::SliderFloat("Shininess", &shininess, 2.0f, 1024.0f);
+        ImGui::End();
+
+            //actually render IMGUI elements using OpenGL
+            ImGui::Render();
+            ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+          //glDrawArrays(GL_TRIANGLES, 0, 36);
+
+        // view/projection transformations
+      //  glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
+       // glm::mat4 view = camera.GetViewMatrix();
+        //lightingShader.setMat4("projection", projection);
+       // lightingShader.setMat4("view", view);
+
                 
-        }
 
         // glfw: swap buffers and poll IO events (keys pressed/released, mouse moved etc.)
         // -------------------------------------------------------------------------------
@@ -413,6 +428,18 @@ int main()
 void processInput(GLFWwindow* window)
 {
     static bool pKeyWasPressed = false;
+
+    if (glfwGetKey(window, GLFW_KEY_B) == GLFW_PRESS && !blinnKeyPressed)
+    {
+        blinn = !blinn;
+        blinnKeyPressed = true;
+        //std::cout << (blinn ? "Blinn-Phong" : "Phong") << std::endl;
+    }
+    if (glfwGetKey(window, GLFW_KEY_B) == GLFW_RELEASE)
+    {
+        blinnKeyPressed = false;
+        //std::cout << (blinn ? "Blinn-Phong" : "Phong") << std::endl;
+    }
 
     if (glfwGetKey(window, GLFW_KEY_P) == GLFW_PRESS && !pKeyWasPressed) //tests if the user pressed p and also if the pKeyWasPressed is flase and if it is then it sets 
         //pKeyWasPressed to true and also sets pKeyWasPressed to be true 
@@ -456,6 +483,25 @@ void processInput(GLFWwindow* window)
     if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)//test if the user pressed a and if they did then it sets cameraPos to be itself + glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed
         //to make the camera move to the side
         cameraPos += glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
+    if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_2) == GLFW_PRESS)
+    {
+        if (!rightMousePressed)
+        {
+            firstMouse = true;
+            rightMousePressed = true;
+        }
+        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED); //Locks
+      
+    }
+    else
+    {
+        if (rightMousePressed)
+        {
+            rightMousePressed = false;
+        }
+        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL); //Unlocks
+  
+    }
 }
 
 // glfw: whenever the window size changed (by OS or user resize) this callback function executes
@@ -473,6 +519,13 @@ void mouse_callback(GLFWwindow* window, double xposIn, double yposIn)
 {
     float xpos = static_cast<float>(xposIn);
     float ypos = static_cast<float>(yposIn);
+
+    if (!rightMousePressed)
+    {
+        lastX = xpos;
+        lastY = ypos;
+        return;
+    }
 
     if (firstMouse)
     {
