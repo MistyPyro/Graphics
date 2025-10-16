@@ -1,8 +1,9 @@
 #version 330 core
 layout (location = 0) in vec3 aPos; //the postion coordnate 
-layout (location = 1) in vec2 aTexCoord; //the texture coordnates 
-layout (location = 2) in vec4 aColor;//the vertex color
-layout (location = 3) in vec2 aUV; //extra UV coords
+layout (location = 1) in vec3 aNormal; //normal uniform
+layout (location = 2) in vec2 aTexCoord; //the texture coordnates 
+layout (location = 5) in vec4 aColor;//the vertex color
+layout (location = 6) in vec2 aUV; //extra UV coords
 
 out vec4 ourColor; //a pass color to the fragment shadder 
 out vec2 uv; //pass UV coord
