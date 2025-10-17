@@ -24,18 +24,18 @@ void processInput(GLFWwindow* window);
 // settings
 const unsigned int SCR_WIDTH = 800;
 const unsigned int SCR_HEIGHT = 600;
-bool blinn = false;
-bool blinnKeyPressed = false;
-bool rightMousePressed = false;
+bool blinn = false; //sets the blinn bool to flase at the start 
+bool blinnKeyPressed = false; //sets and makes the blinnKeyPressed to false
+bool rightMousePressed = false; //sets and makes the rightMousePressed bool to be false at the start 
 
 // camera
-//Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
+// the cameras pos front and up all set as vec3
 glm::vec3 cameraPos = glm::vec3(0.0f, 0.0f, 3.0f);
 glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, -1.0f); 
 glm::vec3 cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
 
-bool firstMouse = true;
-bool isPerspective = true;
+bool firstMouse = true; //setting the firstMouse to be true 
+bool isPerspective = true; //setting the isPerspective to be true 
 float yaw = -90.0f;	
 // yaw is initialized to -90.0 degrees since a yaw of 0.0 results in a direction vector pointing to the right so we initially rotate a bit to the left.
 float pitch = 0.0f;
@@ -48,12 +48,12 @@ float deltaTime = 0.0f;	// time between current frame and last frame
 float lastFrame = 0.0f;
 
 // lighting
-glm::vec3 lightPos(1.2f, 1.0f, 2.0f);
-glm::vec3 lightColor(1.0f, 0.0f, 0.0f);
-float ambientK = 1.0f;
-float diffuseK = 1.0f;
-float specularK = 1.0f;
-float shininess = 2.0f;
+glm::vec3 lightPos(1.2f, 1.0f, 2.0f); //creaste a vec3 for the lights potion ans sets it 
+glm::vec3 lightColor(1.0f, 0.0f, 0.0f); //creastes a vec3 for the light and sets it to be red 
+float ambientK = 1.0f; //creastes a float for ambient and sets it to 1 
+float diffuseK = 1.0f; //creates a float for diffuse and sets it to 1
+float specularK = 1.0f; //creates a float for specualr and sets it to 1 
+float shininess = 2.0f; //creates a flaot for shininess and sets it to be 2
 
 int main()
 {
@@ -94,6 +94,7 @@ int main()
         return -1;
     }
 
+    //it initializes the ImGUI
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGui_ImplGlfw_InitForOpenGL(window, true);
@@ -105,7 +106,7 @@ int main()
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-    // build and compile our shader zprogram
+    // build and compile our shader program
     // ------------------------------------
     Shader ourShader("assets/vertexShader.vert", "assets/fragmentShader.frag");
     Shader lightingShader("assets/basic_lighting.vert", "assets/basic_lighting.frag");
@@ -156,6 +157,8 @@ int main()
         -0.5f,  0.5f,  0.5f,  0.0f,  1.0f,  0.0f,
         -0.5f,  0.5f, -0.5f,  0.0f,  1.0f,  0.0f
     };*/
+    // set up vertex data (and buffer(s)) and configure vertex attributes with texture coords 
+   // ------------------------------------------------------------------
     float vertices[] = {
         // Positions          // Normals           // Texture Coords
         -0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f,  0.0f, 0.0f,
@@ -233,19 +236,22 @@ int main()
         );
     }
 
-    unsigned int VBO, VAO, cubeVAO;  
+    unsigned int VBO, VAO, cubeVAO; //sets the usined int of the VBO, VAO, and cubeVAO
     glGenVertexArrays(1, &VAO);
     glGenVertexArrays(1, &cubeVAO);
     glGenBuffers(1, &VBO);
 
+    //binds the VBO and the array buffer and also uses the vertices with GL static draw
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
     glBindVertexArray(cubeVAO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
+   
     // position attribute
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
+   
     // texture coord attribute
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(3 * sizeof(float)));
     glEnableVertexAttribArray(1);
@@ -262,16 +268,18 @@ int main()
     ourShader.setInt("texture1", 0);
     ourShader.setInt("texture2", 1);
 
-
+//loops throught all 20 of the cubes and generates a random scale in the range of 0.5 and 5.5 
     float cubeScales[20];
     for (int i = 0; i < 20; i++) {
         cubeScales[i] = ew::RandomRange(0.5f, 5.5f);
     }
 
+    //set the VAO and all it needs for the light cube 
     unsigned int lightCubeVAO;
     glGenVertexArrays(1, &lightCubeVAO);
     glBindVertexArray(lightCubeVAO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    // position attribute
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
 
@@ -307,9 +315,8 @@ int main()
         {
             float orthoSize = 10.0f;
             float aspectRaito = (float)SCR_WIDTH / (float)SCR_HEIGHT;
-            projection = glm::ortho(-orthoSize * aspectRaito, orthoSize * aspectRaito, -orthoSize, orthoSize, 0.1f, 1000.0f);
-            //  projection = glm::ortho(-orthoSize, orthoSize, -orthoSize, orthoSize, 0.1f, 1000.0f); //have to detiermine the aspect ration for the left and right becasue right now
-              //it is just a square and needs to fit to the screen like projection 
+            projection = glm::ortho(-orthoSize * aspectRaito, orthoSize * aspectRaito, -orthoSize, orthoSize, 0.1f, 1000.0f);// makes the projection 
+            //be ortho 
         }
        
 
@@ -326,62 +333,54 @@ int main()
        // ourShader.setInt("blinn", blinn);
 
 
-        // be sure to activate shader when setting uniforms/drawing objects
-        lightingShader.use();
-        lightingShader.setVec3("objectColor", 1.0f, 0.5f, 0.31f);
-        lightingShader.setFloat("ambientK", ambientK);
-        lightingShader.setFloat("diffuseK", diffuseK);
-        lightingShader.setFloat("specularK", specularK);
-        lightingShader.setFloat("shininess", shininess);
-        lightingShader.setVec3ID("lightColor", lightColor);
-        lightingShader.setVec3ID("lightPos", lightPos);
-        lightingShader.setVec3ID("viewPos", cameraPos);
-        lightingShader.setMat4("projection", projection);
-        lightingShader.setMat4("view", view);
-        lightingShader.setInt("blinn", blinn);
-        lightingShader.setBool("useTexture", true);
-        lightingShader.setInt("texture1", 0);
+        //activate shader when setting uniforms/drawing objects 
+        lightingShader.use(); //calls to use the lighting shader that was made from my shader class 
+        lightingShader.setVec3("objectColor", 1.0f, 0.5f, 0.31f); //sets the object color with passing in a vec3 and calling set vec3 from my shader class
+        lightingShader.setFloat("ambientK", ambientK); //sets a float using the ambientk value and my set float in my shader class
+        lightingShader.setFloat("diffuseK", diffuseK); //sets a float using the diffusek value and my set float in my shader class
+        lightingShader.setFloat("specularK", specularK); //sets a float using the speculark value and my set float in my shader class
+        lightingShader.setFloat("shininess", shininess); //sets a float using the shininess value and my set float in my shader class
+        lightingShader.setVec3ID("lightColor", lightColor); //sets the lightcolor to be the lightColor that is a vec 3 by using my shader class
+        //setVec3ID so it can be a sigle vec3 passed in 
+        lightingShader.setVec3ID("lightPos", lightPos);//sets the light postion to be the lightPos that is a vec 3 by using my shader class
+        //setVec3ID so it can be a sigle vec3 passed in 
+        lightingShader.setVec3ID("viewPos", cameraPos);//sets the view postion to be the cameraPos that is a vec 3 by using my shader class
+        //setVec3ID so it can be a sigle vec3 passed in 
+        lightingShader.setMat4("projection", projection); //it sets the projection to be the mat4 projection by using set mat4 in my shader class
+        lightingShader.setMat4("view", view); //it sets the view to be the mat4 view by using set mat4 in my shader class
+        lightingShader.setInt("blinn", blinn); // it sets the blinn to be the value of the blinn by using set int from my shadder class 
+        lightingShader.setBool("useTexture", true); // it sets useTexture to be ture by using the set bool in my shadder class
+        lightingShader.setInt("texture1", 0); // it sets the texture1 to be the 0 by using set int from my shadder class 
 
-        texture1.Bind(0); //binds the textures 
-       // texture2.Bind(1); //binds the 2nd texute to 
-        
-       // world transformation
-      // glm::mat4 model = glm::mat4(1.0f);
-       //lightingShader.setMat4("model", model);
-
-        // render boxes
+        texture1.Bind(0); //binds the textures to 0 
+   
+        // render boxes/cubes
         glBindVertexArray(cubeVAO);
         for (unsigned int i = 0; i < 20; i++)
         {
             // calculate the model matrix for each object and pass it to shader before drawing
-            glm::mat4 model = glm::mat4(1.0f); // make sure to initialize matrix to identity matrix first
-            model = glm::translate(model, cubePositions[i]);
-            model = glm::scale(model, glm::vec3(cubeScales[i]));
+            glm::mat4 model = glm::mat4(1.0f); //initialize matrix to identity matrix first
+            model = glm::translate(model, cubePositions[i]); //gest the cubes potion
+            model = glm::scale(model, glm::vec3(cubeScales[i])); //gets the cubes size/scale
             float angle = 20.0f * i;
             model = glm::rotate(model, glm::radians(angle), glm::vec3(1.0f, 0.3f, 0.5f));
             lightingShader.setMat4("model", model);
-            glDrawArrays(GL_TRIANGLES, 0, 36);
+            glDrawArrays(GL_TRIANGLES, 0, 36); //draws the cubes
         }
 
-        // render the cube
-       // glBindVertexArray(cubeVAO);
-       // glDrawArrays(GL_TRIANGLES, 0, 36);
-
         // also draw the lamp object
-        lightCubeShader.use();
-        lightCubeShader.setMat4("projection", projection);
-        lightCubeShader.setMat4("view", view);
-        lightCubeShader.setVec3ID("lightColor", lightColor);
+        lightCubeShader.use(); //uses my shadder class 
+        lightCubeShader.setMat4("projection", projection); //it sets the projection to be the mat4 projection by using set mat4 in my shader class
+        lightCubeShader.setMat4("view", view); //it sets the view to be the mat4 view by using set mat4 in my shader class
+        lightCubeShader.setVec3ID("lightColor", lightColor); //sets the lightcolor to be the lightColor that is a vec 3 by using my shader class
+        //setVec3ID so it can be a sigle vec3 passed in 
         glm::mat4 model = glm::mat4(1.0f);
         model = glm::translate(model, lightPos);
         model = glm::scale(model, glm::vec3(0.2f));
-       // model = glm::mat4(1.0f);
-       // model = glm::translate(model, lightPos);
-       // model = glm::scale(model, glm::vec3(0.2f)); // a smaller cube
-        lightCubeShader.setMat4("model", model);
+        lightCubeShader.setMat4("model", model); //sets the model to be the value of model uign set mat4 in my shadder class
 
         glBindVertexArray(lightCubeVAO);
-        glDrawArrays(GL_TRIANGLES, 0, 36);
+        glDrawArrays(GL_TRIANGLES, 0, 36); //draws the lightCube
 
         //start drawing ImGUI
         ImGui_ImplGlfw_NewFrame();
@@ -389,30 +388,28 @@ int main()
         ImGui::NewFrame();
 
         //create a window called settings 
-        ImGui::Begin("Settings");
-        ImGui::Text("Lighting Controls");
-        ImGui::DragFloat3("Light Position", &lightPos.x, 0.1f);
-        ImGui::ColorEdit3("Light Color", &lightColor.r);
-        ImGui::SliderFloat("Ambient K", &ambientK, 0.0f, 1.0f);
-        ImGui::SliderFloat("DiffuseK", &diffuseK, 0.0f, 1.0f);
-        ImGui::SliderFloat("SpecularK", &specularK, 0.0f, 1.0f);
-        ImGui::SliderFloat("Shininess", &shininess, 2.0f, 1024.0f);
-        ImGui::Text("Press B to toggle on and off Blinn-Phong");
-        ImGui::Text("Right click to move camera");
-        ImGui::End();
+        ImGui::Begin("Settings"); //adds the setting to the top/start
+        ImGui::Text("Lighting Controls"); //adds the text light controls 
+        ImGui::DragFloat3("Light Position", &lightPos.x, 0.1f); //adds a 3 drag float and sets it to be a referance to the lights postion
+        //so that if they user drags them then it chaged the postion of the light 
+        ImGui::ColorEdit3("Light Color", &lightColor.r); //adds a color edit 3 so and sets it to be a referance to the lightColors so that 
+        //when the user changes the values the cubes/lights color changes too that color 
+        ImGui::SliderFloat("Ambient K", &ambientK, 0.0f, 1.0f); //add a slider float and sets it to be a referance to the ambientK and it also clamps
+        //it to 0 and 1 and it lets the user control the ambient values of the light 
+        ImGui::SliderFloat("DiffuseK", &diffuseK, 0.0f, 1.0f);//add a slider float and sets it to be a referance to the diffuseK and it also clamps
+        //it to 0 and 1 and it lets the user control the diffuse values of the light 
+        ImGui::SliderFloat("SpecularK", &specularK, 0.0f, 1.0f);//add a slider float and sets it to be a referance to the specualrK and it also clamps
+        //it to 0 and 1 and it lets the user control the specular values of the light 
+        ImGui::SliderFloat("Shininess", &shininess, 2.0f, 1024.0f);//add a slider float and sets it to be a referance to the shininess and it also clamps
+        //it to 2 and 1024 and it lets the user control the shininess values of the light 
+        ImGui::Text("Press B to toggle on and off Blinn-Phong"); //it adds text that tells the user that if the press b it toggles blinn-phong
+        ImGui::Text("Right click to move camera"); //adds text that tells the users to right click if they want to move their camera 
+        ImGui::End(); //is the end of the menu 
 
-            //actually render IMGUI elements using OpenGL
-            ImGui::Render();
-            ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-          //glDrawArrays(GL_TRIANGLES, 0, 36);
+        //actually render IMGUI elements using OpenGL
+        ImGui::Render();
+        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
-        // view/projection transformations
-      //  glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
-       // glm::mat4 view = camera.GetViewMatrix();
-        //lightingShader.setMat4("projection", projection);
-       // lightingShader.setMat4("view", view);
-
-                
 
         // glfw: swap buffers and poll IO events (keys pressed/released, mouse moved etc.)
         // -------------------------------------------------------------------------------
@@ -439,16 +436,18 @@ void processInput(GLFWwindow* window)
 {
     static bool pKeyWasPressed = false;
 
+    //tests if the user pressed b and if they did and blinnkeypressed is false then it sets blinn to be the oposite value and 
+    //sets blinnKeyPressed to be true 
     if (glfwGetKey(window, GLFW_KEY_B) == GLFW_PRESS && !blinnKeyPressed)
     {
         blinn = !blinn;
         blinnKeyPressed = true;
-        //std::cout << (blinn ? "Blinn-Phong" : "Phong") << std::endl;
     }
+    //it tests if the b key was relased and if it was then it sets blinnkeyPressed to be false
     if (glfwGetKey(window, GLFW_KEY_B) == GLFW_RELEASE)
     {
         blinnKeyPressed = false;
-        //std::cout << (blinn ? "Blinn-Phong" : "Phong") << std::endl;
+
     }
 
     if (glfwGetKey(window, GLFW_KEY_P) == GLFW_PRESS && !pKeyWasPressed) //tests if the user pressed p and also if the pKeyWasPressed is flase and if it is then it sets 
@@ -493,23 +492,24 @@ void processInput(GLFWwindow* window)
     if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)//test if the user pressed a and if they did then it sets cameraPos to be itself + glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed
         //to make the camera move to the side
         cameraPos += glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
-    if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_2) == GLFW_PRESS)
+    if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_2) == GLFW_PRESS) //test if the the right mouse of mosue button 2 is pressed and if that is true
+        //then it goes throgh some logic and more test to see if it will lock or unlock the mouse 
     {
-        if (!rightMousePressed)
+        if (!rightMousePressed) //if rightMousePressed is false then it sets first mouse and rightMousePressed to be true
         {
             firstMouse = true;
             rightMousePressed = true;
         }
-        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED); //Locks
+        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED); //Locks the mouse 
       
     }
-    else
+    else //if rightMousePressed is not ture then it test if it is true 
     {
-        if (rightMousePressed)
+        if (rightMousePressed) //it test if rightMousePressed is true and if it is it sets it to false
         {
             rightMousePressed = false;
         }
-        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL); //Unlocks
+        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL); //Unlocks the mosue 
   
     }
 }
@@ -518,8 +518,8 @@ void processInput(GLFWwindow* window)
 // ---------------------------------------------------------------------------------------------
 void framebuffer_size_callback(GLFWwindow* window, int width, int height)
 {
-    // make sure the viewport matches the new window dimensions; note that width and 
-    // height will be significantly larger than specified on retina displays.
+    //the gl viewport 
+    // make sure the viewport matches the new window dimensions
     glViewport(0, 0, width, height);
 }
 
@@ -530,14 +530,15 @@ void mouse_callback(GLFWwindow* window, double xposIn, double yposIn)
     float xpos = static_cast<float>(xposIn);
     float ypos = static_cast<float>(yposIn);
 
-    if (!rightMousePressed)
+    if (!rightMousePressed) //it test if rightMousePressed is not true and if that is right then it sets lastX to xpos, lastY to ypos and
+        //then returns due to the mouse being used for the menu and not moving 
     {
         lastX = xpos;
         lastY = ypos;
         return;
     }
 
-    if (firstMouse)
+    if (firstMouse) //test if FirstMouse is ture and if it is then it sets lastX to xpos, lastY to ypos and sets firstMouse to be false
     {
         lastX = xpos;
         lastY = ypos;
@@ -579,257 +580,6 @@ void scroll_callback(GLFWwindow* window, double xoffset, double yoffset)
     if (fov > 120.0f)
         fov = 120.0f;
 }
-
-
-
-
-/*void framebuffer_size_callback(GLFWwindow* window, int width, int height);
-void processInput(GLFWwindow* window);
-
-// settings
-const unsigned int SCR_WIDTH = 800;
-const unsigned int SCR_HEIGHT = 600;
-
-
-
-int main()
-{
-    // glfw: initialize and configure
-    // ------------------------------
-    glfwInit();
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-
-#ifdef __APPLE__
-    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
-#endif
-
-    // glfw window creation
-    // --------------------
-    GLFWwindow* window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT, "LearnOpenGL", NULL, NULL);
-    if (window == NULL)
-    {
-        std::cout << "Failed to create GLFW window" << std::endl;
-        glfwTerminate();
-        return -1;
-    }
-    glfwMakeContextCurrent(window);
-    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
-
-    // glad: load all OpenGL function pointers
-    // ---------------------------------------
-    if (!gladLoadGL(glfwGetProcAddress))
-    {
-        std::cout << "Failed to initialize GLAD" << std::endl;
-        return -1;
-    }
-
-    // build and compile our shader program
-    // ------------------------------------
-    //Shader ourShader("assets/vertexShader.vert", "assets/fragmentShader.frag");
-    Shader backgroundShader("assets/backgroundVertex.vert", "assets/backgroundFragment.frag");
-    Shader characterShader("assets/characterVertex.vert", "assets/characterFragment.frag");
-
-    // set up vertex data (and buffer(s)) and configure vertex attributes
-    // ------------------------------------------------------------------
-    /*float vertices[] = {
-        // positions         // colors
-        -0.5f, -0.5f, 0.0f,  1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,  // bottom left
-        0.5f, -0.5f, 0.0f,  0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f,  // bottom right
-        0.5f,  0.5f, 0.0f,  0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, // top right
-        -0.5f, 0.5f, 0.0f,  0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f // top left
-         // x    y     z      r      g    b
-    };*/
-    //setting the correct points/vertices 
-    /*float vertices[] = {
-        // positions         // colors (RGBA)        // UV coordinates
-        -0.5f, -0.5f, 0.0f,  1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,  // bottom left
-         0.5f, -0.5f, 0.0f,  0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f,  // bottom right  
-         0.5f,  0.5f, 0.0f,  0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f,  // top right
-        -0.5f,  0.5f, 0.0f,  1.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f   // top left
-    };*/
-    /*float vertices[] = {
-        // positions          // colors           // texture coords
-         1.0f,  1.0f, 0.0f,   1.0f, 0.0f, 0.0f, 1.0f,   1.0f, 1.0f, // top right
-         1.0f, -1.0f, 0.0f,   0.0f, 1.0f, 0.0f, 1.0f,   1.0f, 0.0f, // bottom right
-        -1.0f, -1.0f, 0.0f,   0.0f, 0.0f, 1.0f, 1.0f,  0.0f, 0.0f, // bottom left
-        -1.0f,  1.0f, 0.0f,   1.0f, 1.0f, 0.0f, 1.0f,  0.0f, 1.0f  // top left
-    };
-
-
-    unsigned int indices[6] = {
-        0, 1, 2,
-        2, 3, 0
-    };
-
-
-
-    //vertex array object 
-    //GLunit VBO; glGenBuffer(1, &VBO);glBindBuffer(GL_ARRAY_BUFFER, VBO); glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-    unsigned int VBO, VAO;
-    glGenVertexArrays(1, &VAO);
-    glGenBuffers(1, &VBO);
-    // bind the Vertex Array Object first, then bind and set vertex buffer(s), and then configure vertex attributes(s).
-    glBindVertexArray(VAO);
-
-    //element buffer object
-    GLuint EBO;
-    glGenBuffers(1, &EBO);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
-
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-
-    // position attribute (XYZ)
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 9 * sizeof(float), (void*)0); //6 is 7 if adding the alpha values 
-    glEnableVertexAttribArray(0);
-    // color attribute
-    glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, 9 * sizeof(float), (void*)(3 * sizeof(float)));
-    glEnableVertexAttribArray(1);
-
-    //texture cornate attribute (UV)
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 9 * sizeof(float), (void*)(7 * sizeof(float)));
-    glEnableVertexAttribArray(2);
-
-
-    Texture2D backgroundTile("assets/textures/Homer.png", GL_LINEAR_MIPMAP_LINEAR, GL_REPEAT); //use the class to create the texute that passes in the constrotor values of the flie
-    //location and what should be done with the texture aka GL_LINEAR_MIPMAP_LINEAR, GL_REPEAT
-    Texture2D backgroundOverlay("assets/textures/RainGreen.png", GL_LINEAR, GL_CLAMP_TO_EDGE);//use the class to create the texute that passes in the constrotor values of the flie
-    //location and what should be done with the texture aka GL_LINEAR, GL_CLAMP_TO_EDGE
-    Texture2D characterSprite("assets/textures/textures.png", GL_NEAREST, GL_CLAMP_TO_EDGE);//use the class to create the texute that passes in the constrotor values of the flie
-    //location and what should be done with the texture aka GL_NEAREST, GL_CLAMP_TO_EDGE
-    Texture2D characterSprites("assets/textures/ME.png", GL_NEAREST, GL_CLAMP_TO_EDGE);
-     
-    // Set up texture units for background shader
-    backgroundShader.use();
-    backgroundShader.setInt("backgroundTile", 0);
-    backgroundShader.setInt("backgroundOverlay", 1);
-
-    // Set up texture units for character shader
-    characterShader.use();
-    characterShader.setInt("characterTexture", 0);
-
-   /* ourShader.use();
-    ourShader.setInt("backgroundTile", 0);
-    ourShader.setInt("backgroundOverlay", 1);
-    ourShader.setInt("characterTexture", 2);*/
-
-   /* glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-
-    // render loop
-    // -----------
-    while (!glfwWindowShouldClose(window))
-    {
-        // input
-        // -----
-        processInput(window);
-
-        // render
-        // ------
-        glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
-
-        //update time uniform
-        float timeValue = glfwGetTime();
-      //  ourShader.use();
-
-        backgroundShader.use(); // Use background shader program
-        backgroundShader.setFloat("uTime", timeValue); //time
-        backgroundShader.setFloat("uTileScale", 10.0f);//how many tiles 
-        backgroundShader.setFloat("uOverlayMix", 0.5f);//how much blend of textures 
-        backgroundShader.setFloat("uSpeed", 0.3f); //speed
-
-      //  ourShader.setFloat("uTime", timeValue);
-
-        backgroundTile.Bind(0); //binds the backgroundTile to 0 using the texture class in a differnt file 
-        backgroundOverlay.Bind(1);//binds the backgroundOverlay to 1 using the texture class in a differnt file 
-
-       // ourShader.setFloat("uTime", timeValue); //time        
-       // ourShader.setFloat("uxScale", 0.75f);// scale of the gradient either 0.75 looks good but so does 100
-        //ourShader.setFloat("uScale", 30.0f);//Pattern size 
-        //ourShader.setFloat("uSpeed", 0.3f);// Animation speed
-        //ourShader.setFloat("uMixFactor", 20.0f);// Color mixing amount
-        //ourShader.setFloat("uBreathSpeed", 0.5f);// Breathing animation speed
-        //ourShader.setFloat("uCheckerSmooth", 3.5f);// Checkerboard edge softness
-       // ourShader.setFloat("uTileScale", 10.0f); //how many tiles 
-        //ourShader.setFloat("uOverlayMix", 0.5f); //how much blend of textures 
-       // ourShader.setBool("isBackground", true); //tell if it is the background 
-
-        // render the triangle
-        glBindVertexArray(VAO);
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, NULL);
-       
-
-        // glfw: swap buffers and poll IO events (keys pressed/released, mouse moved etc.)
-        // -------------------------------------------------------------------------------
-       // glfwSwapBuffers(window);
-       // glfwPollEvents();
-        characterShader.use(); // Use character shader program
-
-        characterShader.setFloat("uTime", timeValue); //time
-        characterShader.setFloat("uCharacterScale", 0.3f); //set scale of texture
-        characterShader.setFloat("uAnimationSpeed", 3.25f);//the speed of the animation 
-
-        characterSprite.Bind(0); //binds the characterSprite to 2 using the texture class in a differnt file 
-
-      //  ourShader.setFloat("uCharacterScale", 0.5f); //set scale of texture
-       // ourShader.setFloat("uAnimationSpeed", 3.0f); //the speed of the animation  
-       // ourShader.setBool("isBackground", false); //tell if it is the background 
-
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, NULL);
-
-        characterShader.use(); // Reuse same character shader
-
-        // Set different uniforms for second character
-        characterShader.setFloat("uTime", timeValue);
-        characterShader.setFloat("uCharacterScale", 0.2f); // charactersScale
-        characterShader.setFloat("uAnimationSpeed", 1.65f); // characters animation speed
-
-
-        // Bind second character texture
-        characterSprites.Bind(0);
-
-        // Draw second character quad
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, NULL);
-       
-        glfwSwapBuffers(window);
-        glfwPollEvents();
-
-    }
-
-    // optional: de-allocate all resources once they've outlived their purpose:
-    // ------------------------------------------------------------------------
-    glDeleteVertexArrays(1, &VAO);
-    glDeleteBuffers(1, &VBO);
-
-
-
-    // glfw: terminate, clearing all previously allocated GLFW resources.
-    // ------------------------------------------------------------------
-    glfwTerminate();
-    return 0;
-}
-
-// process all input: query GLFW whether relevant keys are pressed/released this frame and react accordingly
-// ---------------------------------------------------------------------------------------------------------
-void processInput(GLFWwindow* window)
-{
-    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
-        glfwSetWindowShouldClose(window, true);
-}
-
-// glfw: whenever the window size changed (by OS or user resize) this callback function executes
-// ---------------------------------------------------------------------------------------------
-void framebuffer_size_callback(GLFWwindow* window, int width, int height)
-{
-    glViewport(0, 0, width, height);
-}*/
-
-
 
 
 
