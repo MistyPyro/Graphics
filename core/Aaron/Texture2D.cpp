@@ -32,6 +32,7 @@ Texture2D::Texture2D(const char* filePath, int filterMode, int wrapMode)
         GLenum format;
         //tests how many color chanels the image for the texture has so that it can use the right number of channels in the glTexImage2D
         if (m_channels == 1) format = GL_RED;
+        else if (m_channels == 2) format = GL_RG;
         else if (m_channels == 3) format = GL_RGB;
         else if (m_channels == 4) format = GL_RGBA;
         glTexImage2D(GL_TEXTURE_2D, 0, format, m_width, m_height, 0, format, GL_UNSIGNED_BYTE, data);
