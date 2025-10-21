@@ -1,0 +1,84 @@
+#version 330 core
+out vec4 FragColor; //the output for the fragColor 
+in VS_OUT //the inputs from the vertex shader 
+{
+    vec3 FragPos; //the fragment postoin in the world space 
+    vec3 Normal; //the normal vector of the fragment 
+    vec2 TexCoords; //the texture cordinates 
+} fs_in;
+
+uniform sampler2D texture1; //the texutre sampler that samples and get the texture 
+//materials and redering settings/uniforms 
+uniform bool useTexture; //the bool to see if the object uses the texture or not 
+uniform vec3 lightPos; //the lights postion in the world space 
+uniform vec3 viewPos; //the cameras postion/view in the world spcae 
+uniform vec3 lightColor; //the color of the light source 
+uniform vec3 objectColor; //the color of the object when it has no texutre 
+//the lighing model codtions/edits 
+uniform float ambientK; //the ambient relefection value
+uniform float diffuseK; //the diffuse relfection value
+uniform float specularK; //the specualer reflection value
+uniform float shininess; //the shineesnes reflection/shaprness value
+//lighitng toggle control
+uniform bool blinn; //if ture is uses blinn-phong and if flase is uses phong
+
+void main()
+{
+//it decieds if the it will use the base color or the textures 
+    vec3 color;
+
+    if(useTexture) //if use texture is ture then it uses the textures  
+    {
+    color = texture(texture1, fs_in.TexCoords).rgb; //sets the color to be the texture texture1, fs_in.TexCoords).rgb to use the textures
+    }
+    else //if use textures is false then it just uses the objectColor/default color that was passed in as a uniform
+    {
+    color = objectColor;//sets color to be the value of objectColor 
+    }
+
+    
+    // ambient
+    //it simulates the ambinet lighting in the world
+    vec3 ambient = ambientK * lightColor; //it sets the vec3 ambient to be the value of the uniform ambientk times lightColor so that 
+    //the ambient lighting is the right color and that if the users changes the ambientK value it changes the intecity of the ambient lighting 
+   
+   // diffuse
+   //the lambertian reflection based on surfact ange to the light
+    vec3 lightDir = normalize(lightPos - fs_in.FragPos); //it calcualtes the light direction from the fragment to the light 
+    //it sets the light direction be be light postion - frag postions 
+    vec3 normal = normalize(fs_in.Normal); //it normalizes the surface normal by setting normal to be the normalize value of frag normal 
+    float diff = max(dot(lightDir, normal), 0.0); //it gets the cosine of the ange and is clamped to positve and it sets diff to that by
+    //getting the max of dot of light dirfection and normal and also 0
+    vec3 diffuse = diffuseK * diff * lightColor; //it sets the diffuse to the diffuseK time diff times lightColor so that the light and its 
+    //reflection is the right color and also changes based on what the user sets the diffuse and light color to be 
+   
+   // specular
+   //adds shiny highlihgts based on the viewing angle
+    vec3 viewDir = normalize(viewPos - fs_in.FragPos); //gets and sets the view direction from the fragment to the camera and it does that 
+    //by setting view direction to the normilzed vlaue of view postion - frag postion 
+    float spec = 0.0;
+
+    vec3 reflectDir = reflect(-lightDir, normal); //sets the reflection direction to the reflect of -light direction and normal
+   
+   //test if blinn is true and if it is then it uses blinn-Phong
+    if(blinn)
+    {
+        vec3 halfwayDir = normalize(lightDir + viewDir);// it gets the halfway between the light and the view and it does that by
+        //setting halfway direction to the normalized value of light direction plus the view direction
+        spec = pow(max(dot(normal, halfwayDir), 0.0), shininess); //sets the spec to be the pow of the max of the dot of normal and halfwaydirection
+        //with the max also of 0 and the pow of the shininess do that when the user changes the shininess the spec changes to reflect that 
+    }
+    else//if blinn is flase then it use standard Phong 
+    {
+        vec3 reflectDir = reflect(-lightDir, normal); //it reflects light around normal and it sets reflect direction to be the reflect of 
+        //-light direction and normal 
+        spec = pow(max(dot(viewDir, reflectDir), 0.0), shininess); //it sets spec to be the pow of the max of the dot of view direction and reflect 
+        //direction and the max with 0.0 and the power with shininess so that when the user changes the shininess it changes with that 
+    }
+    vec3 specular = specularK * spec * lightColor;  //sets the specualr to be specularK time spec * lightColor so that the light uses
+    //and changes with the specualrk and lighcolor as the user changes them 
+
+    //it comines all the lighing compoents and times it by the surface color 
+    vec3 result = (ambient + diffuse + specular) * color; //sets result to be ambient plus diffuse plues specular all times by color 
+    FragColor = vec4(result, 1.0);//ouputs the light will full opacity 
+}
