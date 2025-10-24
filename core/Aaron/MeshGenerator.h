@@ -11,5 +11,6 @@ namespace myLib {
 	//creates plane
 	MeshData createPlane(float width, float height, int subdivisions);
 
+	//creates torus
 	MeshData createTorus(float mainRadius, float radius, int mainSegment, int segment);
 }

@@ -6,9 +6,9 @@ namespace myLib {
 
     // Stores data for a single vertex
     struct Vertex {
-        glm::vec3 pos;      // Position in 3D space
-        glm::vec3 normal;   // Normal vector (for the lighting)
-        glm::vec2 uv;       // Texture coordinates or uv cordnates'
+        glm::vec3 pos;// Position in 3D space
+        glm::vec3 normal;// Normal vector (for the lighting)
+        glm::vec2 uv;// Texture coordinates or uv cordnates'
     };
 
     // Data structure for storing vertices and indices

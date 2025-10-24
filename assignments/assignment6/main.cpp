@@ -586,9 +586,7 @@ int main()
             lastSphereRadius = sphereRadius;
         }
 
-        if (cylinderSeg != lastCylinderSegments ||
-            cylinderHeight != lastCylinderHeight ||
-            cylinderRaduis != lastCylinderRadius) {
+        if (cylinderSeg != lastCylinderSegments || cylinderHeight != lastCylinderHeight || cylinderRaduis != lastCylinderRadius) {
             delete cylinderMesh;
             cylinderMesh = createCylinderMeshPtr(cylinderHeight, cylinderRaduis, cylinderSeg);
             lastCylinderSegments = cylinderSeg;
@@ -596,10 +594,7 @@ int main()
             lastCylinderRadius = cylinderRaduis;
         }
 
-        if (torusMainRaduis != lastTorusMainRadius ||
-            torusRadius != lastTorusRadius ||
-            torusMainSeg != lastTorusMainSegments ||
-            torusSeg != lastTorusSegments) {
+        if (torusMainRaduis != lastTorusMainRadius || torusRadius != lastTorusRadius || torusMainSeg != lastTorusMainSegments || torusSeg != lastTorusSegments) {
             delete torusMesh;
             torusMesh = createTorusMeshPtr(torusMainRaduis, torusRadius, torusMainSeg, torusSeg);
             lastTorusMainRadius = torusMainRaduis;
