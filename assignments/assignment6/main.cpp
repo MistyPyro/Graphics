@@ -14,6 +14,10 @@
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
+#include "Aaron/Mesh.h"
+#include "Aaron/MeshGenerator.h"
+
+
 
 
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
@@ -27,6 +31,13 @@ const unsigned int SCR_HEIGHT = 600;
 bool blinn = false; //sets the blinn bool to flase at the start 
 bool blinnKeyPressed = false; //sets and makes the blinnKeyPressed to false
 bool rightMousePressed = false; //sets and makes the rightMousePressed bool to be false at the start 
+
+bool wireFrameMode = false;
+int shadingMode = 2;
+
+void processInput(GLFWwindow* window);
+
+
 
 // camera
 // the cameras pos front and up all set as vec3
@@ -54,9 +65,43 @@ float ambientK = 1.0f; //creastes a float for ambient and sets it to 1
 float diffuseK = 1.0f; //creates a float for diffuse and sets it to 1
 float specularK = 1.0f; //creates a float for specualr and sets it to 1 
 float shininess = 2.0f; //creates a flaot for shininess and sets it to be 2
+int planeSubdiv = 10;
+int sphereSeg = 32;
+int cylinderSeg = 32;
+float sphereRadius = 0.5f;
+float cylinderHeight = 1.0f;
+float cylinderRaduis = 0.3f;
+float torusMainRaduis = 1.0f;
+float torusRadius = 0.3f;
+int torusMainSeg = 32;
+int torusSeg = 16;
+bool renderAsPoints = false;
+GLuint renderAsPointsLoc;
+
+
+myLib::Mesh* createPlaneMeshPtr(int subdivisions)
+{
+    myLib::MeshData data = myLib::createPlane(2.0f, 2.0f, subdivisions);
+    return new myLib::Mesh(data);
+}
+
+myLib::Mesh* createSphereMeshPtr(float radius, int segments) {
+    myLib::MeshData data = myLib::createSphere(radius, segments);
+    return new myLib::Mesh(data);
+}
+
+myLib::Mesh* createCylinderMeshPtr(float height, float radius, int segments) {
+    myLib::MeshData data = myLib::createCylinder(height, radius, segments);
+    return new myLib::Mesh(data);
+}
+myLib::Mesh* createTorusMeshPtr(float mainRadius, float radius, int mainSegment, int segment) {
+    myLib::MeshData data = myLib::createTorus(mainRadius, radius, mainSegment, segment);
+    return new myLib::Mesh(data);
+}
 
 int main()
 {
+   
     // glfw: initialize and configure
     // ------------------------------
     glfwInit();
@@ -82,6 +127,7 @@ int main()
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
     glfwSetCursorPosCallback(window, mouse_callback);
     glfwSetScrollCallback(window, scroll_callback);
+  
 
     // tell GLFW to capture our mouse
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
@@ -104,6 +150,8 @@ int main()
     // -----------------------------
     glEnable(GL_DEPTH_TEST);
     glEnable(GL_BLEND);
+    glEnable(GL_CULL_FACE);
+    glCullFace(GL_BACK);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     // build and compile our shader program
@@ -111,6 +159,30 @@ int main()
     Shader ourShader("assets/vertexShader.vert", "assets/fragmentShader.frag");
     Shader lightingShader("assets/basic_lighting.vert", "assets/basic_lighting.frag");
     Shader lightCubeShader("assets/light_cube.vert", "assets/light_cube.frag");
+    Shader ProGen("assets/Vertex.vert", "assets/Fragment.frag");
+
+
+
+    myLib::Mesh* planeMesh = createPlaneMeshPtr(planeSubdiv);
+    myLib::Mesh* sphereMesh = createSphereMeshPtr(sphereRadius, sphereSeg);
+    myLib::Mesh* cylinderMesh = createCylinderMeshPtr(cylinderHeight, cylinderRaduis, cylinderSeg);
+    myLib::Mesh* torusMesh = createTorusMeshPtr(torusMainRaduis, torusRadius, torusMainSeg, torusSeg);
+
+    myLib::MeshData lightSphereMeshData = myLib::createSphere(0.2f, 16);
+    myLib::Mesh lightShpereMesh(lightSphereMeshData);
+
+   /* myLib::MeshData planeMeshData = myLib::createPlane(2.0f, 2.0f, 10);
+    myLib::Mesh planeMesh(planeMeshData);
+
+    myLib::MeshData sphereMeshData = myLib::createSphere(0.5f, 32);
+    myLib::Mesh sphereMesh(sphereMeshData);
+
+    myLib::MeshData cylinderMeshData = myLib::createCylinder(1.0f, 0.3f, 32);
+    myLib::Mesh cylinderMesh(cylinderMeshData);
+
+    myLib::MeshData lightSphereMeshData = myLib::createSphere(0.2f, 16);
+    myLib::Mesh lightShpereMesh(lightSphereMeshData);
+    */
 
     // set up vertex data (and buffer(s)) and configure vertex attributes
     // ------------------------------------------------------------------
@@ -159,7 +231,7 @@ int main()
     };*/
     // set up vertex data (and buffer(s)) and configure vertex attributes with texture coords 
    // ------------------------------------------------------------------
-    float vertices[] = {
+    /*float vertices[] = {
         // Positions          // Normals           // Texture Coords
         -0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f,  0.0f, 0.0f,
          0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f,  1.0f, 0.0f,
@@ -202,10 +274,12 @@ int main()
          0.5f,  0.5f,  0.5f,  0.0f,  1.0f,  0.0f,  1.0f, 0.0f,
         -0.5f,  0.5f,  0.5f,  0.0f,  1.0f,  0.0f,  0.0f, 0.0f,
         -0.5f,  0.5f, -0.5f,  0.0f,  1.0f,  0.0f,  0.0f, 1.0f
-    };
+    };*/
+
+
 
     // world space positions of our cubes tempery until made random later 
-    glm::vec3 cubePositions[] = {
+    /*glm::vec3 cubePositions[] = {
         glm::vec3(0.0f,  0.0f,  0.0f),
         glm::vec3(2.0f,  5.0f, -15.0f),
         glm::vec3(-1.5f, -2.2f, -2.5f),
@@ -281,7 +355,7 @@ int main()
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     // position attribute
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);
+    glEnableVertexAttribArray(0);*/
 
 
 
@@ -331,7 +405,7 @@ int main()
        // ourShader.setVec3("viewPos", camera.Position);
       //  ourShader.setVec3("lightPos", lightPos);
        // ourShader.setInt("blinn", blinn);
-
+ 
 
         //activate shader when setting uniforms/drawing objects 
         lightingShader.use(); //calls to use the lighting shader that was made from my shader class 
@@ -349,13 +423,15 @@ int main()
         lightingShader.setMat4("projection", projection); //it sets the projection to be the mat4 projection by using set mat4 in my shader class
         lightingShader.setMat4("view", view); //it sets the view to be the mat4 view by using set mat4 in my shader class
         lightingShader.setInt("blinn", blinn); // it sets the blinn to be the value of the blinn by using set int from my shadder class 
-        lightingShader.setBool("useTexture", true); // it sets useTexture to be ture by using the set bool in my shadder class
+        lightingShader.setBool("useTexture", false); // it sets useTexture to be ture by using the set bool in my shadder class
         lightingShader.setInt("texture1", 0); // it sets the texture1 to be the 0 by using set int from my shadder class 
 
-        texture1.Bind(0); //binds the textures to 0 
+
+
+       // texture1.Bind(0); //binds the textures to 0 
    
         // render boxes/cubes
-        glBindVertexArray(cubeVAO);
+      /*  glBindVertexArray(cubeVAO);
         for (unsigned int i = 0; i < 20; i++)
         {
             // calculate the model matrix for each object and pass it to shader before drawing
@@ -381,11 +457,65 @@ int main()
 
         glBindVertexArray(lightCubeVAO);
         glDrawArrays(GL_TRIANGLES, 0, 36); //draws the lightCube
+        */
+        glUniform1i(renderAsPointsLoc, renderAsPoints);
+
+        // Draw plane
+        lightingShader.use();
+        lightingShader.setInt("shadingMode", shadingMode);
+        glm::mat4 model = glm::mat4(1.0f);
+        model = glm::translate(model, glm::vec3(0.0f, -1.0f, 0.0f));
+        lightingShader.setMat4("model", model);
+        if (renderAsPoints) {
+            glPointSize(5.0f);
+        }
+        planeMesh->draw(renderAsPoints);
+
+        // Draw sphere
+        model = glm::mat4(1.0f);
+        model = glm::translate(model, glm::vec3(2.0f, 0.0f, 0.0f));
+        lightingShader.setMat4("model", model);
+        if (renderAsPoints) {
+            glPointSize(5.0f);
+        }
+        sphereMesh->draw(renderAsPoints);
+
+        // Draw cylinder
+        model = glm::mat4(1.0f);
+        model = glm::translate(model, glm::vec3(-2.0f, 0.0f, 0.0f));
+        lightingShader.setMat4("model", model);
+        if (renderAsPoints) {
+            glPointSize(5.0f);
+        }
+        cylinderMesh->draw(renderAsPoints);
+
+        model = glm::mat4(1.0f);
+        model = glm::translate(model, glm::vec3(0.0f, 1.5f, 0.0f));
+        lightingShader.setMat4("model", model);
+        if (renderAsPoints) {
+            glPointSize(5.0f);
+        }
+        torusMesh->draw(renderAsPoints);
+
+
+ 
+
+        lightCubeShader.use();
+        lightCubeShader.setMat4("projection", projection);
+        lightCubeShader.setMat4("view", view);
+        lightCubeShader.setVec3ID("lightColor", lightColor);
+        model = glm::mat4(1.0f);
+        model = glm::translate(model, lightPos);
+        lightCubeShader.setMat4("model", model);
+        //lightSphereMesh.draw(false);
+
+
 
         //start drawing ImGUI
         ImGui_ImplGlfw_NewFrame();
         ImGui_ImplOpenGL3_NewFrame();
         ImGui::NewFrame();
+
 
         //create a window called settings 
         ImGui::Begin("Settings"); //adds the setting to the top/start
@@ -404,6 +534,80 @@ int main()
         //it to 2 and 1024 and it lets the user control the shininess values of the light 
         ImGui::Text("Press B to toggle on and off Blinn-Phong"); //it adds text that tells the user that if the press b it toggles blinn-phong
         ImGui::Text("Right click to move camera"); //adds text that tells the users to right click if they want to move their camera 
+        ImGui::Separator();
+        ImGui::Text("Shapes Contols");
+       
+        //keeping track of the values changing
+        static int lastPlaneSubdivisions = planeSubdiv;
+        static int lastSphereSegments = sphereSeg;
+        static float lastSphereRadius = sphereRadius;
+        static int lastCylinderSegments = cylinderSeg;
+        static float lastCylinderHeight = cylinderHeight;
+        static float lastCylinderRadius = cylinderRaduis;
+        static float lastTorusMainRadius = torusMainRaduis;
+        static float lastTorusRadius = torusRadius;
+        static int lastTorusMainSegments = torusMainSeg;
+        static int lastTorusSegments = torusSeg;
+
+        
+        ImGui::SliderInt("Plane subdivsions", &planeSubdiv, 1, 50);
+        ImGui::SliderInt("Sphere Segments", &sphereSeg, 3, 64);
+        ImGui::SliderFloat("Sphere radius", &sphereRadius, 0.1f, 2.0f);
+        ImGui::SliderInt("cylinder segments", &cylinderSeg, 3, 64);
+        ImGui::SliderFloat("cylinder height", &cylinderHeight, 0.1f, 3.0f);
+        ImGui::SliderFloat("cylider radius", &cylinderRaduis, 0.1f, 1.0f);
+        ImGui::SliderFloat("Torus Main Radius", &torusMainRaduis, 0.5f, 2.0f);
+        ImGui::SliderFloat("Torus Radius", &torusRadius, 0.1f, 0.5f);
+        ImGui::SliderInt("Torus Main Segement", &torusMainSeg, 3, 64);
+        ImGui::SliderInt("Torus Segments", &torusSeg, 3, 32);
+
+        if (ImGui::Checkbox("Wireframe Mode", &wireFrameMode))
+        {
+            if (wireFrameMode)
+                glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+            else
+                glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+        }
+        ImGui::Checkbox("Render As Points", &renderAsPoints);
+        const char* shadingModes[] = { "UV Mode", "Normal Mode", "Shaded Mode" };
+        ImGui::Combo("Shading Mode", &shadingMode, shadingModes, 3);
+
+        
+        if (planeSubdiv != lastPlaneSubdivisions) {
+            delete planeMesh;
+            planeMesh = createPlaneMeshPtr(planeSubdiv);
+            lastPlaneSubdivisions = planeSubdiv;
+        }
+
+        if (sphereSeg != lastSphereSegments || sphereRadius != lastSphereRadius) {
+            delete sphereMesh;
+            sphereMesh = createSphereMeshPtr(sphereRadius, sphereSeg);
+            lastSphereSegments = sphereSeg;
+            lastSphereRadius = sphereRadius;
+        }
+
+        if (cylinderSeg != lastCylinderSegments ||
+            cylinderHeight != lastCylinderHeight ||
+            cylinderRaduis != lastCylinderRadius) {
+            delete cylinderMesh;
+            cylinderMesh = createCylinderMeshPtr(cylinderHeight, cylinderRaduis, cylinderSeg);
+            lastCylinderSegments = cylinderSeg;
+            lastCylinderHeight = cylinderHeight;
+            lastCylinderRadius = cylinderRaduis;
+        }
+
+        if (torusMainRaduis != lastTorusMainRadius ||
+            torusRadius != lastTorusRadius ||
+            torusMainSeg != lastTorusMainSegments ||
+            torusSeg != lastTorusSegments) {
+            delete torusMesh;
+            torusMesh = createTorusMeshPtr(torusMainRaduis, torusRadius, torusMainSeg, torusSeg);
+            lastTorusMainRadius = torusMainRaduis;
+            lastTorusRadius = torusRadius;
+            lastTorusMainSegments = torusMainSeg;
+            lastTorusSegments = torusSeg;
+        }
+        
         ImGui::End(); //is the end of the menu 
 
         //actually render IMGUI elements using OpenGL
@@ -419,10 +623,14 @@ int main()
 
     // optional: de-allocate all resources once they've outlived their purpose:
     // ------------------------------------------------------------------------
-    glDeleteVertexArrays(1, &VAO);
-    glDeleteVertexArrays(1, &cubeVAO);
-    glDeleteVertexArrays(1, &lightCubeVAO);
-    glDeleteBuffers(1, &VBO);
+   // glDeleteVertexArrays(1, &VAO);
+  //  glDeleteVertexArrays(1, &cubeVAO);
+   // glDeleteVertexArrays(1, &lightCubeVAO);
+   // glDeleteBuffers(1, &VBO);
+    delete planeMesh;
+    delete sphereMesh;
+    delete cylinderMesh;
+    delete torusMesh;
 
     // glfw: terminate, clearing all previously allocated GLFW resources.
     // ------------------------------------------------------------------
@@ -580,6 +788,7 @@ void scroll_callback(GLFWwindow* window, double xoffset, double yoffset)
     if (fov > 120.0f)
         fov = 120.0f;
 }
+
 
 
 

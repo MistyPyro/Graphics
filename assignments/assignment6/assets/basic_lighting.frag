@@ -7,6 +7,9 @@ in VS_OUT //the inputs from the vertex shader
     vec2 TexCoords; //the texture cordinates 
 } fs_in;
 
+uniform bool renderAsPoints;
+uniform float pointSie;
+uniform int shadingMode;
 uniform sampler2D texture1; //the texutre sampler that samples and get the texture 
 //materials and redering settings/uniforms 
 uniform bool useTexture; //the bool to see if the object uses the texture or not 
@@ -26,6 +29,27 @@ void main()
 {
 //it decieds if the it will use the base color or the textures 
     vec3 color;
+
+    if(renderAsPoints)
+    {
+      
+        vec2 circCoord = 2.0 * gl_PointCoord - 1.0;
+        if(dot(circCoord, circCoord) > 1.0)
+            discard; // Discard fragments outside of the circle
+        
+        FragColor = vec4(objectColor, 1.0); 
+        return;
+    }
+      if (shadingMode == 0) {
+        // UV mode: RG = UV, B = 0
+        FragColor = vec4(fs_in.TexCoords.r, fs_in.TexCoords.g, 0.0, 1.0);
+        return;
+    }
+    else if (shadingMode == 1) {
+        // Normal mode: RGB = abs(normal)
+        FragColor = vec4(abs(fs_in.Normal), 1.0);
+        return;
+    }
 
     if(useTexture) //if use texture is ture then it uses the textures  
     {
@@ -82,3 +106,4 @@ void main()
     vec3 result = (ambient + diffuse + specular) * color; //sets result to be ambient plus diffuse plues specular all times by color 
     FragColor = vec4(result, 1.0);//ouputs the light will full opacity 
 }
+

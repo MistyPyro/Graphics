@@ -15,7 +15,7 @@ set(CORE_INC_DIR
  CACHE PATH "CORE INCLUDE SOURCE PATH"
 )
 
-add_library(core STATIC ${CORE_SRC} ${CORE_INC} "Aaron/Texture2D.h" "Aaron/Texture2D.cpp")
+add_library(core STATIC ${CORE_SRC} ${CORE_INC} "Aaron/Texture2D.h" "Aaron/Texture2D.cpp" "Aaron/Mesh.h" "Aaron/MeshGenerator.h" "Aaron/Vertex.h" "Aaron/Mesh.cpp" "Aaron/MeshGenerator.cpp")
 
 find_package(OpenGL REQUIRED)
 
