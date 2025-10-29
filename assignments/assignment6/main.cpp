@@ -161,7 +161,8 @@ int main()
     Shader lightCubeShader("assets/light_cube.vert", "assets/light_cube.frag");
     Shader ProGen("assets/Vertex.vert", "assets/Fragment.frag");
 
-
+    //Texture2D texture1("assets/textures/Homer.png", GL_LINEAR, GL_REPEAT); //sends/uses the texture to tne texutre cpp and header to be set/constructed 
+    Texture2D texture1("assets/textures/Homer.png", GL_LINEAR, GL_CLAMP_TO_EDGE);
 
     myLib::Mesh* planeMesh = createPlaneMeshPtr(planeSubdiv);
     myLib::Mesh* sphereMesh = createSphereMeshPtr(sphereRadius, sphereSeg);
@@ -423,7 +424,8 @@ int main()
         lightingShader.setMat4("projection", projection); //it sets the projection to be the mat4 projection by using set mat4 in my shader class
         lightingShader.setMat4("view", view); //it sets the view to be the mat4 view by using set mat4 in my shader class
         lightingShader.setInt("blinn", blinn); // it sets the blinn to be the value of the blinn by using set int from my shadder class 
-        lightingShader.setBool("useTexture", false); // it sets useTexture to be ture by using the set bool in my shadder class
+        lightingShader.setBool("useTexture", true); // it sets useTexture to be ture by using the set bool in my shadder class
+        texture1.Bind(0); //binds the texture 
         lightingShader.setInt("texture1", 0); // it sets the texture1 to be the 0 by using set int from my shadder class 
 
 
