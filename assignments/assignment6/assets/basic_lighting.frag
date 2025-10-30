@@ -7,9 +7,9 @@ in VS_OUT //the inputs from the vertex shader
     vec2 TexCoords; //the texture cordinates 
 } fs_in;
 
-uniform bool renderAsPoints;
-uniform float pointSie;
-uniform int shadingMode;
+uniform bool renderAsPoints; //a bool that when true lets the object be rendered as points 
+uniform float pointSie; //lets/gives control for the points size
+uniform int shadingMode; //lets it change to shading modes 
 uniform sampler2D texture1; //the texutre sampler that samples and get the texture 
 //materials and redering settings/uniforms 
 uniform bool useTexture; //the bool to see if the object uses the texture or not 
@@ -30,12 +30,12 @@ void main()
 //it decieds if the it will use the base color or the textures 
     vec3 color;
 
-    if(renderAsPoints)
+    if(renderAsPoints) //test if the user wants to render it as poitns and if they do then it does 
     {
       
         vec2 circCoord = 2.0 * gl_PointCoord - 1.0;
         if(dot(circCoord, circCoord) > 1.0)
-            discard; // Discard fragments outside of the circle
+        discard; // Discard fragments outside of the circle
         
         FragColor = vec4(objectColor, 1.0); 
         return;
@@ -47,7 +47,9 @@ void main()
     }
     else if (shadingMode == 1) {
         // Normal mode: RGB = abs(normal)
-        FragColor = vec4(abs(fs_in.Normal), 1.0);
+       // FragColor = vec4(abs(fs_in.Normal), 1.0);
+        vec3 normalColor = normalize(fs_in.Normal) * 0.5 + 0.5;
+        FragColor = vec4(normalColor, 1.0);
         return;
     }
 

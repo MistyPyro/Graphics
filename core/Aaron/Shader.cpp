@@ -102,6 +102,11 @@ void Shader::setVec3(const std::string& name, float x, float y, float z) const
     glUniform3f(glGetUniformLocation(ID, name.c_str()), x, y, z);
 }
 
+void Shader::setMat3(const std::string& name, const glm::mat3& mat) const
+{
+    glUniformMatrix3fv(glGetUniformLocation(ID, name.c_str()), 1, GL_FALSE, &mat[0][0]);
+}
+
 
     // utility function for checking shader compilation/linking errors.
     // ------------------------------------------------------------------------

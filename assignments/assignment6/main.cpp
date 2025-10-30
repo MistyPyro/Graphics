@@ -19,7 +19,7 @@
 
 
 
-
+//Forward declarations of callback functions
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 void mouse_callback(GLFWwindow* window, double xpos, double ypos);
 void scroll_callback(GLFWwindow* window, double xoffset, double yoffset);
@@ -32,8 +32,8 @@ bool blinn = false; //sets the blinn bool to flase at the start
 bool blinnKeyPressed = false; //sets and makes the blinnKeyPressed to false
 bool rightMousePressed = false; //sets and makes the rightMousePressed bool to be false at the start 
 
-bool wireFrameMode = false;
-int shadingMode = 2;
+bool wireFrameMode = false;//makes it so wireframemdoes can be togled on and off 
+int shadingMode = 2; //changes the adding mode based on the value  0=UV, 1=Normal 2=Shading 
 
 void processInput(GLFWwindow* window);
 
@@ -41,18 +41,17 @@ void processInput(GLFWwindow* window);
 
 // camera
 // the cameras pos front and up all set as vec3
-glm::vec3 cameraPos = glm::vec3(0.0f, 0.0f, 3.0f);
-glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, -1.0f); 
-glm::vec3 cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
+glm::vec3 cameraPos = glm::vec3(0.0f, 0.0f, 3.0f); //the cameras potion in the world space
+glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, -1.0f); //the drication that the camera is facing 
+glm::vec3 cameraUp = glm::vec3(0.0f, 1.0f, 0.0f); //the up vector fro the cameras orentaion
 
 bool firstMouse = true; //setting the firstMouse to be true 
 bool isPerspective = true; //setting the isPerspective to be true 
-float yaw = -90.0f;	
-// yaw is initialized to -90.0 degrees since a yaw of 0.0 results in a direction vector pointing to the right so we initially rotate a bit to the left.
-float pitch = 0.0f;
-float lastX = 800.0f / 2.0;
-float lastY = 600.0 / 2.0;
-float fov = 60.0f;
+float yaw = -90.0f;	//the horizontal roation 
+float pitch = 0.0f; //the vertical roation 
+float lastX = 800.0f / 2.0; // the last mouse x postion 
+float lastY = 600.0 / 2.0; //the last mouse y postion 
+float fov = 60.0f; //the feild of view 
 
 // timing
 float deltaTime = 0.0f;	// time between current frame and last frame
@@ -65,35 +64,37 @@ float ambientK = 1.0f; //creastes a float for ambient and sets it to 1
 float diffuseK = 1.0f; //creates a float for diffuse and sets it to 1
 float specularK = 1.0f; //creates a float for specualr and sets it to 1 
 float shininess = 2.0f; //creates a flaot for shininess and sets it to be 2
-int planeSubdiv = 10;
-int sphereSeg = 32;
-int cylinderSeg = 32;
-float sphereRadius = 0.5f;
-float cylinderHeight = 1.0f;
-float cylinderRaduis = 0.3f;
-float torusMainRaduis = 1.0f;
-float torusRadius = 0.3f;
-int torusMainSeg = 32;
-int torusSeg = 16;
-bool renderAsPoints = false;
-GLuint renderAsPointsLoc;
+int planeSubdiv = 10; //creates a int for the number of subdivisions for plane mesh and sets it to 10 
+int sphereSeg = 32;//creates a int for th number of segments for sphere mesh and sets it to 32
+int cylinderSeg = 32;//creates a int for the number of segments for cylinder mesh and sets it to 32
+float sphereRadius = 0.5f;//creates a flaot for the radius of sphere and sets it to 0.5
+float cylinderHeight = 1.0f;//creates a flaot for the height of cylinder and sets it to 1
+float cylinderRaduis = 0.3f;//creates a flaot for the radius of cylinder and sets it to be 0.3
+float torusMainRaduis = 1.0f;//creates a flaot for the major radius of torus and sets it to be 1
+float torusRadius = 0.3f;//creates a flaot for the minor radius of torus and sets it to be 0.3
+int torusMainSeg = 32;//creates a int for the segments around main torus circle and sets it to 32
+int torusSeg = 16;//creates a int for the segments around tube cross-section and sets it to be 16
+bool renderAsPoints = false; //creates a bool to be for toggling the points to be rendered 
+GLuint renderAsPointsLoc;//it creates the uniform location for point rendering mode
 
-
+//it creates a plane mesh with specified subdivisions
+//it returns a heap-allocated Mesh object
 myLib::Mesh* createPlaneMeshPtr(int subdivisions)
 {
     myLib::MeshData data = myLib::createPlane(2.0f, 2.0f, subdivisions);
     return new myLib::Mesh(data);
 }
-
+//it creates a sphere mesh with specified radius and segment count
 myLib::Mesh* createSphereMeshPtr(float radius, int segments) {
     myLib::MeshData data = myLib::createSphere(radius, segments);
     return new myLib::Mesh(data);
 }
-
+//it creates a cylinder mesh with specified dimensions
 myLib::Mesh* createCylinderMeshPtr(float height, float radius, int segments) {
     myLib::MeshData data = myLib::createCylinder(height, radius, segments);
     return new myLib::Mesh(data);
 }
+//it creates a torus mesh with specified radii and segment counts
 myLib::Mesh* createTorusMeshPtr(float mainRadius, float radius, int mainSegment, int segment) {
     myLib::MeshData data = myLib::createTorus(mainRadius, radius, mainSegment, segment);
     return new myLib::Mesh(data);
@@ -123,6 +124,7 @@ int main()
         glfwTerminate();
         return -1;
     }
+    // Register callback functions for window events
     glfwMakeContextCurrent(window);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
     glfwSetCursorPosCallback(window, mouse_callback);
@@ -156,19 +158,20 @@ int main()
 
     // build and compile our shader program
     // ------------------------------------
-    Shader ourShader("assets/vertexShader.vert", "assets/fragmentShader.frag");
+    //Shader ourShader("assets/vertexShader.vert", "assets/fragmentShader.frag");
     Shader lightingShader("assets/basic_lighting.vert", "assets/basic_lighting.frag");
     Shader lightCubeShader("assets/light_cube.vert", "assets/light_cube.frag");
-    Shader ProGen("assets/Vertex.vert", "assets/Fragment.frag");
+   // Shader ProGen("assets/Vertex.vert", "assets/Fragment.frag");
 
     //Texture2D texture1("assets/textures/Homer.png", GL_LINEAR, GL_REPEAT); //sends/uses the texture to tne texutre cpp and header to be set/constructed 
-    Texture2D texture1("assets/textures/Homer.png", GL_LINEAR, GL_CLAMP_TO_EDGE);
+    Texture2D texture1("assets/textures/Homer.png", GL_LINEAR, GL_CLAMP_TO_EDGE); //sends/uses the texture to tne texutre cpp and header to be set/constructed 
 
+    //it/they ceate meshes for all shapes using initial parameters
     myLib::Mesh* planeMesh = createPlaneMeshPtr(planeSubdiv);
     myLib::Mesh* sphereMesh = createSphereMeshPtr(sphereRadius, sphereSeg);
     myLib::Mesh* cylinderMesh = createCylinderMeshPtr(cylinderHeight, cylinderRaduis, cylinderSeg);
     myLib::Mesh* torusMesh = createTorusMeshPtr(torusMainRaduis, torusRadius, torusMainSeg, torusSeg);
-
+    //it/they create a smll sphere for light visualization 
     myLib::MeshData lightSphereMeshData = myLib::createSphere(0.2f, 16);
     myLib::Mesh lightShpereMesh(lightSphereMeshData);
 
@@ -184,180 +187,6 @@ int main()
     myLib::MeshData lightSphereMeshData = myLib::createSphere(0.2f, 16);
     myLib::Mesh lightShpereMesh(lightSphereMeshData);
     */
-
-    // set up vertex data (and buffer(s)) and configure vertex attributes
-    // ------------------------------------------------------------------
-   /* float vertices[] = {
-        -0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f,
-         0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f,
-         0.5f,  0.5f, -0.5f,  0.0f,  0.0f, -1.0f,
-         0.5f,  0.5f, -0.5f,  0.0f,  0.0f, -1.0f,
-        -0.5f,  0.5f, -0.5f,  0.0f,  0.0f, -1.0f,
-        -0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f,
-
-        -0.5f, -0.5f,  0.5f,  0.0f,  0.0f,  1.0f,
-         0.5f, -0.5f,  0.5f,  0.0f,  0.0f,  1.0f,
-         0.5f,  0.5f,  0.5f,  0.0f,  0.0f,  1.0f,
-         0.5f,  0.5f,  0.5f,  0.0f,  0.0f,  1.0f,
-        -0.5f,  0.5f,  0.5f,  0.0f,  0.0f,  1.0f,
-        -0.5f, -0.5f,  0.5f,  0.0f,  0.0f,  1.0f,
-
-        -0.5f,  0.5f,  0.5f, -1.0f,  0.0f,  0.0f,
-        -0.5f,  0.5f, -0.5f, -1.0f,  0.0f,  0.0f,
-        -0.5f, -0.5f, -0.5f, -1.0f,  0.0f,  0.0f,
-        -0.5f, -0.5f, -0.5f, -1.0f,  0.0f,  0.0f,
-        -0.5f, -0.5f,  0.5f, -1.0f,  0.0f,  0.0f,
-        -0.5f,  0.5f,  0.5f, -1.0f,  0.0f,  0.0f,
-
-         0.5f,  0.5f,  0.5f,  1.0f,  0.0f,  0.0f,
-         0.5f,  0.5f, -0.5f,  1.0f,  0.0f,  0.0f,
-         0.5f, -0.5f, -0.5f,  1.0f,  0.0f,  0.0f,
-         0.5f, -0.5f, -0.5f,  1.0f,  0.0f,  0.0f,
-         0.5f, -0.5f,  0.5f,  1.0f,  0.0f,  0.0f,
-         0.5f,  0.5f,  0.5f,  1.0f,  0.0f,  0.0f,
-
-        -0.5f, -0.5f, -0.5f,  0.0f, -1.0f,  0.0f,
-         0.5f, -0.5f, -0.5f,  0.0f, -1.0f,  0.0f,
-         0.5f, -0.5f,  0.5f,  0.0f, -1.0f,  0.0f,
-         0.5f, -0.5f,  0.5f,  0.0f, -1.0f,  0.0f,
-        -0.5f, -0.5f,  0.5f,  0.0f, -1.0f,  0.0f,
-        -0.5f, -0.5f, -0.5f,  0.0f, -1.0f,  0.0f,
-
-        -0.5f,  0.5f, -0.5f,  0.0f,  1.0f,  0.0f,
-         0.5f,  0.5f, -0.5f,  0.0f,  1.0f,  0.0f,
-         0.5f,  0.5f,  0.5f,  0.0f,  1.0f,  0.0f,
-         0.5f,  0.5f,  0.5f,  0.0f,  1.0f,  0.0f,
-        -0.5f,  0.5f,  0.5f,  0.0f,  1.0f,  0.0f,
-        -0.5f,  0.5f, -0.5f,  0.0f,  1.0f,  0.0f
-    };*/
-    // set up vertex data (and buffer(s)) and configure vertex attributes with texture coords 
-   // ------------------------------------------------------------------
-    /*float vertices[] = {
-        // Positions          // Normals           // Texture Coords
-        -0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f,  0.0f, 0.0f,
-         0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f,  1.0f, 0.0f,
-         0.5f,  0.5f, -0.5f,  0.0f,  0.0f, -1.0f,  1.0f, 1.0f,
-         0.5f,  0.5f, -0.5f,  0.0f,  0.0f, -1.0f,  1.0f, 1.0f,
-        -0.5f,  0.5f, -0.5f,  0.0f,  0.0f, -1.0f,  0.0f, 1.0f,
-        -0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f,  0.0f, 0.0f,
-
-        -0.5f, -0.5f,  0.5f,  0.0f,  0.0f,  1.0f,  0.0f, 0.0f,
-         0.5f, -0.5f,  0.5f,  0.0f,  0.0f,  1.0f,  1.0f, 0.0f,
-         0.5f,  0.5f,  0.5f,  0.0f,  0.0f,  1.0f,  1.0f, 1.0f,
-         0.5f,  0.5f,  0.5f,  0.0f,  0.0f,  1.0f,  1.0f, 1.0f,
-        -0.5f,  0.5f,  0.5f,  0.0f,  0.0f,  1.0f,  0.0f, 1.0f,
-        -0.5f, -0.5f,  0.5f,  0.0f,  0.0f,  1.0f,  0.0f, 0.0f,
-
-        -0.5f,  0.5f,  0.5f, -1.0f,  0.0f,  0.0f,  1.0f, 0.0f,
-        -0.5f,  0.5f, -0.5f, -1.0f,  0.0f,  0.0f,  1.0f, 1.0f,
-        -0.5f, -0.5f, -0.5f, -1.0f,  0.0f,  0.0f,  0.0f, 1.0f,
-        -0.5f, -0.5f, -0.5f, -1.0f,  0.0f,  0.0f,  0.0f, 1.0f,
-        -0.5f, -0.5f,  0.5f, -1.0f,  0.0f,  0.0f,  0.0f, 0.0f,
-        -0.5f,  0.5f,  0.5f, -1.0f,  0.0f,  0.0f,  1.0f, 0.0f,
-
-         0.5f,  0.5f,  0.5f,  1.0f,  0.0f,  0.0f,  1.0f, 0.0f,
-         0.5f,  0.5f, -0.5f,  1.0f,  0.0f,  0.0f,  1.0f, 1.0f,
-         0.5f, -0.5f, -0.5f,  1.0f,  0.0f,  0.0f,  0.0f, 1.0f,
-         0.5f, -0.5f, -0.5f,  1.0f,  0.0f,  0.0f,  0.0f, 1.0f,
-         0.5f, -0.5f,  0.5f,  1.0f,  0.0f,  0.0f,  0.0f, 0.0f,
-         0.5f,  0.5f,  0.5f,  1.0f,  0.0f,  0.0f,  1.0f, 0.0f,
-
-        -0.5f, -0.5f, -0.5f,  0.0f, -1.0f,  0.0f,  0.0f, 1.0f,
-         0.5f, -0.5f, -0.5f,  0.0f, -1.0f,  0.0f,  1.0f, 1.0f,
-         0.5f, -0.5f,  0.5f,  0.0f, -1.0f,  0.0f,  1.0f, 0.0f,
-         0.5f, -0.5f,  0.5f,  0.0f, -1.0f,  0.0f,  1.0f, 0.0f,
-        -0.5f, -0.5f,  0.5f,  0.0f, -1.0f,  0.0f,  0.0f, 0.0f,
-        -0.5f, -0.5f, -0.5f,  0.0f, -1.0f,  0.0f,  0.0f, 1.0f,
-
-        -0.5f,  0.5f, -0.5f,  0.0f,  1.0f,  0.0f,  0.0f, 1.0f,
-         0.5f,  0.5f, -0.5f,  0.0f,  1.0f,  0.0f,  1.0f, 1.0f,
-         0.5f,  0.5f,  0.5f,  0.0f,  1.0f,  0.0f,  1.0f, 0.0f,
-         0.5f,  0.5f,  0.5f,  0.0f,  1.0f,  0.0f,  1.0f, 0.0f,
-        -0.5f,  0.5f,  0.5f,  0.0f,  1.0f,  0.0f,  0.0f, 0.0f,
-        -0.5f,  0.5f, -0.5f,  0.0f,  1.0f,  0.0f,  0.0f, 1.0f
-    };*/
-
-
-
-    // world space positions of our cubes tempery until made random later 
-    /*glm::vec3 cubePositions[] = {
-        glm::vec3(0.0f,  0.0f,  0.0f),
-        glm::vec3(2.0f,  5.0f, -15.0f),
-        glm::vec3(-1.5f, -2.2f, -2.5f),
-        glm::vec3(-3.8f, -2.0f, -12.3f),
-        glm::vec3(2.4f, -0.4f, -3.5f),
-        glm::vec3(-1.7f,  3.0f, -7.5f),
-        glm::vec3(1.3f, -2.0f, -2.5f),
-        glm::vec3(1.5f,  2.0f, -2.5f),
-        glm::vec3(1.5f,  0.2f, -1.5f),
-        glm::vec3(-1.3f,  1.0f, -1.5f),
-        glm::vec3(2.0f,  0.63f,  -0.1f),
-        glm::vec3(7.0f,  15.0f, -25.0f),
-        glm::vec3(-1.5f, -7.2f, 2.5f),
-        glm::vec3(-8.8f, 0.0f, 5.53f),
-        glm::vec3(2.4f, -8.4f, -3.5f),
-        glm::vec3(-1.7f,  1.0f, -1.5f),
-        glm::vec3(1.3f, -7.0f, -2.5f),
-        glm::vec3(1.5f,  2.0f, -2.5f),
-        glm::vec3(2.5f,  2.2f, -1.5f),
-        glm::vec3(-2.3f,  3.0f, -4.5f)
-    };
-    for (int i = 0; i < 20; i++) //loops 20 times and "creates" cubes at random postions in the range of -20 to 20 in the space for x,y,z each  
-    {
-        cubePositions[i] = glm::vec3(
-            ew::RandomRange(-20.0f, 20.0f),
-            ew::RandomRange(-20.0f, 20.0f),
-            ew::RandomRange(-20.0f, 20.0f)
-        );
-    }
-
-    unsigned int VBO, VAO, cubeVAO; //sets the usined int of the VBO, VAO, and cubeVAO
-    glGenVertexArrays(1, &VAO);
-    glGenVertexArrays(1, &cubeVAO);
-    glGenBuffers(1, &VBO);
-
-    //binds the VBO and the array buffer and also uses the vertices with GL static draw
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-
-    glBindVertexArray(cubeVAO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-   
-    // position attribute
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);
-   
-    // texture coord attribute
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(3 * sizeof(float)));
-    glEnableVertexAttribArray(1);
-   
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(6 * sizeof(float)));
-    glEnableVertexAttribArray(2);
-
-    // load and create a texture 
-    // -------------------------
-    Texture2D texture1("assets/textures/Homer.png", GL_LINEAR, GL_REPEAT); //sends/uses the texture to tne texutre cpp and header to be set/constructed 
-    Texture2D texture2("assets/textures/RainGreen.png", GL_LINEAR, GL_REPEAT);
-
-    ourShader.use();
-    ourShader.setInt("texture1", 0);
-    ourShader.setInt("texture2", 1);
-
-//loops throught all 20 of the cubes and generates a random scale in the range of 0.5 and 5.5 
-    float cubeScales[20];
-    for (int i = 0; i < 20; i++) {
-        cubeScales[i] = ew::RandomRange(0.5f, 5.5f);
-    }
-
-    //set the VAO and all it needs for the light cube 
-    unsigned int lightCubeVAO;
-    glGenVertexArrays(1, &lightCubeVAO);
-    glBindVertexArray(lightCubeVAO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    // position attribute
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);*/
-
 
 
     // render loop
@@ -428,88 +257,63 @@ int main()
         texture1.Bind(0); //binds the texture 
         lightingShader.setInt("texture1", 0); // it sets the texture1 to be the 0 by using set int from my shadder class 
 
-
-
-       // texture1.Bind(0); //binds the textures to 0 
-   
-        // render boxes/cubes
-      /*  glBindVertexArray(cubeVAO);
-        for (unsigned int i = 0; i < 20; i++)
-        {
-            // calculate the model matrix for each object and pass it to shader before drawing
-            glm::mat4 model = glm::mat4(1.0f); //initialize matrix to identity matrix first
-            model = glm::translate(model, cubePositions[i]); //gest the cubes potion
-            model = glm::scale(model, glm::vec3(cubeScales[i])); //gets the cubes size/scale
-            float angle = 20.0f * i;
-            model = glm::rotate(model, glm::radians(angle), glm::vec3(1.0f, 0.3f, 0.5f));
-            lightingShader.setMat4("model", model);
-            glDrawArrays(GL_TRIANGLES, 0, 36); //draws the cubes
-        }
-
-        // also draw the lamp object
-        lightCubeShader.use(); //uses my shadder class 
-        lightCubeShader.setMat4("projection", projection); //it sets the projection to be the mat4 projection by using set mat4 in my shader class
-        lightCubeShader.setMat4("view", view); //it sets the view to be the mat4 view by using set mat4 in my shader class
-        lightCubeShader.setVec3ID("lightColor", lightColor); //sets the lightcolor to be the lightColor that is a vec 3 by using my shader class
-        //setVec3ID so it can be a sigle vec3 passed in 
-        glm::mat4 model = glm::mat4(1.0f);
-        model = glm::translate(model, lightPos);
-        model = glm::scale(model, glm::vec3(0.2f));
-        lightCubeShader.setMat4("model", model); //sets the model to be the value of model uign set mat4 in my shadder class
-
-        glBindVertexArray(lightCubeVAO);
-        glDrawArrays(GL_TRIANGLES, 0, 36); //draws the lightCube
-        */
         glUniform1i(renderAsPointsLoc, renderAsPoints);
 
         // Draw plane
         lightingShader.use();
         lightingShader.setInt("shadingMode", shadingMode);
-        glm::mat4 model = glm::mat4(1.0f);
-        model = glm::translate(model, glm::vec3(0.0f, -1.0f, 0.0f));
+        glm::mat4 model = glm::mat4(1.0f);//it initialize to identity matrix
+        model = glm::translate(model, glm::vec3(0.0f, -1.0f, 0.0f)); //makes it move down 1
         lightingShader.setMat4("model", model);
         if (renderAsPoints) {
-            glPointSize(5.0f);
+            glPointSize(5.0f);  //it set point size for point cloud rendering
         }
+        glm::mat3 normalMatrix = glm::mat3(glm::transpose(glm::inverse(model)));
+        lightingShader.setMat3("normalMatrix", normalMatrix);
         planeMesh->draw(renderAsPoints);
+
 
         // Draw sphere
         model = glm::mat4(1.0f);
-        model = glm::translate(model, glm::vec3(2.0f, 0.0f, 0.0f));
+        model = glm::translate(model, glm::vec3(2.0f, 0.0f, 0.0f)); //sets the potion to be to the right 
         lightingShader.setMat4("model", model);
         if (renderAsPoints) {
             glPointSize(5.0f);
         }
+        normalMatrix = glm::mat3(glm::transpose(glm::inverse(model)));
+        lightingShader.setMat3("normalMatrix", normalMatrix);
         sphereMesh->draw(renderAsPoints);
 
         // Draw cylinder
         model = glm::mat4(1.0f);
-        model = glm::translate(model, glm::vec3(-2.0f, 0.0f, 0.0f));
+        model = glm::translate(model, glm::vec3(-2.0f, 0.0f, 0.0f)); //sets the postion to be to the left 
         lightingShader.setMat4("model", model);
         if (renderAsPoints) {
             glPointSize(5.0f);
         }
+        normalMatrix = glm::mat3(glm::transpose(glm::inverse(model)));
+        lightingShader.setMat3("normalMatrix", normalMatrix);
         cylinderMesh->draw(renderAsPoints);
 
         model = glm::mat4(1.0f);
-        model = glm::translate(model, glm::vec3(0.0f, 1.5f, 0.0f));
+        model = glm::translate(model, glm::vec3(0.0f, 1.5f, 0.0f)); //sets the postion to be above 
         lightingShader.setMat4("model", model);
         if (renderAsPoints) {
             glPointSize(5.0f);
         }
+        normalMatrix = glm::mat3(glm::transpose(glm::inverse(model)));
+        lightingShader.setMat3("normalMatrix", normalMatrix);
         torusMesh->draw(renderAsPoints);
 
-
- 
 
         lightCubeShader.use();
         lightCubeShader.setMat4("projection", projection);
         lightCubeShader.setMat4("view", view);
         lightCubeShader.setVec3ID("lightColor", lightColor);
         model = glm::mat4(1.0f);
-        model = glm::translate(model, lightPos);
+        model = glm::translate(model, lightPos); //the postion of the light 
         lightCubeShader.setMat4("model", model);
-        //lightSphereMesh.draw(false);
+       // lightSphereMesh.draw(false);
 
 
 
@@ -536,8 +340,9 @@ int main()
         //it to 2 and 1024 and it lets the user control the shininess values of the light 
         ImGui::Text("Press B to toggle on and off Blinn-Phong"); //it adds text that tells the user that if the press b it toggles blinn-phong
         ImGui::Text("Right click to move camera"); //adds text that tells the users to right click if they want to move their camera 
-        ImGui::Separator();
-        ImGui::Text("Shapes Contols");
+       
+        ImGui::Separator();//adds a space
+        ImGui::Text("Shapes Contols"); //adds text to the IMGui for shap contols 
        
         //keeping track of the values changing
         static int lastPlaneSubdivisions = planeSubdiv;
@@ -552,53 +357,65 @@ int main()
         static int lastTorusSegments = torusSeg;
 
         
-        ImGui::SliderInt("Plane subdivsions", &planeSubdiv, 1, 50);
-        ImGui::SliderInt("Sphere Segments", &sphereSeg, 3, 64);
-        ImGui::SliderFloat("Sphere radius", &sphereRadius, 0.1f, 2.0f);
-        ImGui::SliderInt("cylinder segments", &cylinderSeg, 3, 64);
-        ImGui::SliderFloat("cylinder height", &cylinderHeight, 0.1f, 3.0f);
-        ImGui::SliderFloat("cylider radius", &cylinderRaduis, 0.1f, 1.0f);
-        ImGui::SliderFloat("Torus Main Radius", &torusMainRaduis, 0.5f, 2.0f);
-        ImGui::SliderFloat("Torus Radius", &torusRadius, 0.1f, 0.5f);
-        ImGui::SliderInt("Torus Main Segement", &torusMainSeg, 3, 64);
-        ImGui::SliderInt("Torus Segments", &torusSeg, 3, 32);
+        ImGui::SliderInt("Plane subdivsions", &planeSubdiv, 1, 50);//add a slider int and sets it to be a referance to the planeSubdiv and it also clamps
+        //it to 1 and 50 it lets the user control the Plane subdivsions
+        ImGui::SliderInt("Sphere Segments", &sphereSeg, 3, 64);//add a slider int and sets it to be a referance to the sphereSeg and it also clamps
+        //it to 3 and 64 it lets the user control the Sphere Segments
+        ImGui::SliderFloat("Sphere radius", &sphereRadius, 0.1f, 2.0f);//add a slider float and sets it to be a referance to the sphereRadius and it also clamps
+        //it to 0.1 and 2 it lets the user control the Sphere radius
+        ImGui::SliderInt("cylinder segments", &cylinderSeg, 3, 64);//add a slider int and sets it to be a referance to the cylinderSeg and it also clamps
+        //it to 3 and 64 it lets the user control the cylinder segments
+        ImGui::SliderFloat("cylinder height", &cylinderHeight, 0.1f, 3.0f);//add a slider float and sets it to be a referance to the cylinderHeight and it also clamps
+        //it to 0.1 and 3 it lets the user control the cylinder height
+        ImGui::SliderFloat("cylider radius", &cylinderRaduis, 0.1f, 1.0f);//add a slider float and sets it to be a referance to the cylinderRaduis and it also clamps
+        //it to 0.1 and 1 it lets the user control the cylider radius
+        ImGui::SliderFloat("Torus Main Radius", &torusMainRaduis, 0.5f, 2.0f);//add a slider float and sets it to be a referance to the torusMainRaduis and it also clamps
+        //it to 0.5 and 2 it lets the user control the Torus Main Radius
+        ImGui::SliderFloat("Torus Radius", &torusRadius, 0.1f, 0.5f);//add a slider float and sets it to be a referance to the torusRadius and it also clamps
+        //it to 0.1 and 0.5 it lets the user control the Torus Radius
+        ImGui::SliderInt("Torus Main Segement", &torusMainSeg, 3, 64);//add a slider int and sets it to be a referance to the torusMainSeg and it also clamps
+        //it to 3 and 64 it lets the user control the Torus Main Segement
+        ImGui::SliderInt("Torus Segments", &torusSeg, 3, 32);//add a slider int and sets it to be a referance to the torusSeg and it also clamps
+        //it to 3 and 32 it lets the user control the Torus Segments
 
+        //tests and if the users clicks the wireframe box and sets it to use wireframe if it is checked and to be normal if it is not checked 
         if (ImGui::Checkbox("Wireframe Mode", &wireFrameMode))
         {
             if (wireFrameMode)
-                glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+                glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); //only draws the edges 
             else
-                glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+                glPolygonMode(GL_FRONT_AND_BACK, GL_FILL); //draws the filled in polygones 
         }
-        ImGui::Checkbox("Render As Points", &renderAsPoints);
-        const char* shadingModes[] = { "UV Mode", "Normal Mode", "Shaded Mode" };
+        ImGui::Checkbox("Render As Points", &renderAsPoints); //is a check box that if checked it renders everything as points 
+        const char* shadingModes[] = { "UV Mode", "Normal Mode", "Shaded Mode" };  //it is a dropdown menu for shading mode selection that lets the user change the shadign mode
         ImGui::Combo("Shading Mode", &shadingMode, shadingModes, 3);
 
-        
+        //Dynamic Mesh Regeneration
+       // Regenerate meshes only when parameters change to avoid performance impact
         if (planeSubdiv != lastPlaneSubdivisions) {
-            delete planeMesh;
-            planeMesh = createPlaneMeshPtr(planeSubdiv);
+            delete planeMesh; //it fress up the old mesh 
+            planeMesh = createPlaneMeshPtr(planeSubdiv); //it creates the new mesh with the new values 
             lastPlaneSubdivisions = planeSubdiv;
         }
 
         if (sphereSeg != lastSphereSegments || sphereRadius != lastSphereRadius) {
-            delete sphereMesh;
-            sphereMesh = createSphereMeshPtr(sphereRadius, sphereSeg);
+            delete sphereMesh;//it fress up the old mesh 
+            sphereMesh = createSphereMeshPtr(sphereRadius, sphereSeg); //it creates the new mesh with the new values 
             lastSphereSegments = sphereSeg;
             lastSphereRadius = sphereRadius;
         }
 
         if (cylinderSeg != lastCylinderSegments || cylinderHeight != lastCylinderHeight || cylinderRaduis != lastCylinderRadius) {
-            delete cylinderMesh;
-            cylinderMesh = createCylinderMeshPtr(cylinderHeight, cylinderRaduis, cylinderSeg);
+            delete cylinderMesh;//it fress up the old mesh 
+            cylinderMesh = createCylinderMeshPtr(cylinderHeight, cylinderRaduis, cylinderSeg);//it creates the new mesh with the new values 
             lastCylinderSegments = cylinderSeg;
             lastCylinderHeight = cylinderHeight;
             lastCylinderRadius = cylinderRaduis;
         }
 
         if (torusMainRaduis != lastTorusMainRadius || torusRadius != lastTorusRadius || torusMainSeg != lastTorusMainSegments || torusSeg != lastTorusSegments) {
-            delete torusMesh;
-            torusMesh = createTorusMeshPtr(torusMainRaduis, torusRadius, torusMainSeg, torusSeg);
+            delete torusMesh;//it fress up the old mesh 
+            torusMesh = createTorusMeshPtr(torusMainRaduis, torusRadius, torusMainSeg, torusSeg);//it creates the new mesh with the new values 
             lastTorusMainRadius = torusMainRaduis;
             lastTorusRadius = torusRadius;
             lastTorusMainSegments = torusMainSeg;
@@ -624,6 +441,7 @@ int main()
   //  glDeleteVertexArrays(1, &cubeVAO);
    // glDeleteVertexArrays(1, &lightCubeVAO);
    // glDeleteBuffers(1, &VBO);
+    //the deltle the meshes to free up the memory 
     delete planeMesh;
     delete sphereMesh;
     delete cylinderMesh;

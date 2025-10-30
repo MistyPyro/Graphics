@@ -1,12 +1,12 @@
 #include "Mesh.h"
 #include "../ew/external/glad.h"
+#include <iostream>
 
 namespace myLib {
 
     Mesh::Mesh(const MeshData& meshData) {
         m_numVertices = meshData.vertices.size();
         m_numIndices = meshData.indices.size();
-
 
         // Generate and bind VAO
         glGenVertexArrays(1, &m_vao);
