@@ -107,13 +107,13 @@ namespace myLib {
                 int next = current + longSeg + 1;
 
                 //it is the first trinagle with counter clockwise winding 
+                meshData.indices.push_back(current + 1);
+                meshData.indices.push_back(next);
                 meshData.indices.push_back(current);
-                meshData.indices.push_back(next);
-                meshData.indices.push_back(current + 1);
                 //it is the second trinagle 
-                meshData.indices.push_back(current + 1);
-                meshData.indices.push_back(next);
                 meshData.indices.push_back(next + 1);
+                meshData.indices.push_back(next);
+                meshData.indices.push_back(current + 1);
             }
         }
 
