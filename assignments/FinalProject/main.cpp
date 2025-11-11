@@ -16,6 +16,8 @@
 #include <imgui_impl_opengl3.h>
 #include "Aaron/Mesh.h"
 #include "Aaron/MeshGenerator.h"
+#include "../external/assimp.cmake"
+#include <assimp.h>
 
 
 
@@ -344,6 +346,8 @@ int main()
         ImGui::Separator();//adds a space
         ImGui::Text("Shapes Contols"); //adds text to the IMGui for shap contols 
        
+        Assimp::Importer importer;
+
         //keeping track of the values changing
         static int lastPlaneSubdivisions = planeSubdiv;
         static int lastSphereSegments = sphereSeg;
