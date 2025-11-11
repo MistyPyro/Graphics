@@ -75,6 +75,11 @@ int torusSeg = 16;//creates a int for the segments around tube cross-section and
 bool renderAsPoints = false; //creates a bool to be for toggling the points to be rendered 
 GLuint renderAsPointsLoc;//it creates the uniform location for point rendering mode
 
+//crossHatching controls
+bool useCrosshatch = false; //toggle the effect
+float hatchScale = 1.0f; //the desity of the hatching lines
+float hatchRoation = 0.0f; //the roation angle for the hatching pattern
+
 //it creates a plane mesh with specified subdivisions
 //it returns a heap-allocated Mesh object
 myLib::Mesh* createPlaneMeshPtr(int subdivisions)
@@ -159,6 +164,7 @@ int main()
     //Shader ourShader("assets/vertexShader.vert", "assets/fragmentShader.frag");
     Shader lightingShader("assets/basic_lighting.vert", "assets/basic_lighting.frag");
     Shader lightCubeShader("assets/light_cube.vert", "assets/light_cube.frag");
+    Shader crosshatchShader("assets/CrossHatch.vert", "assets/CrossHatch.frag");
    // Shader ProGen("assets/Vertex.vert", "assets/Fragment.frag");
 
     //Texture2D texture1("assets/textures/Homer.png", GL_LINEAR, GL_REPEAT); //sends/uses the texture to tne texutre cpp and header to be set/constructed 
@@ -236,71 +242,89 @@ int main()
  
 
         //activate shader when setting uniforms/drawing objects 
-        lightingShader.use(); //calls to use the lighting shader that was made from my shader class 
-        lightingShader.setVec3("objectColor", 1.0f, 0.5f, 0.31f); //sets the object color with passing in a vec3 and calling set vec3 from my shader class
-        lightingShader.setFloat("ambientK", ambientK); //sets a float using the ambientk value and my set float in my shader class
-        lightingShader.setFloat("diffuseK", diffuseK); //sets a float using the diffusek value and my set float in my shader class
-        lightingShader.setFloat("specularK", specularK); //sets a float using the speculark value and my set float in my shader class
-        lightingShader.setFloat("shininess", shininess); //sets a float using the shininess value and my set float in my shader class
-        lightingShader.setVec3ID("lightColor", lightColor); //sets the lightcolor to be the lightColor that is a vec 3 by using my shader class
-        //setVec3ID so it can be a sigle vec3 passed in 
-        lightingShader.setVec3ID("lightPos", lightPos);//sets the light postion to be the lightPos that is a vec 3 by using my shader class
-        //setVec3ID so it can be a sigle vec3 passed in 
-        lightingShader.setVec3ID("viewPos", cameraPos);//sets the view postion to be the cameraPos that is a vec 3 by using my shader class
-        //setVec3ID so it can be a sigle vec3 passed in 
-        lightingShader.setMat4("projection", projection); //it sets the projection to be the mat4 projection by using set mat4 in my shader class
-        lightingShader.setMat4("view", view); //it sets the view to be the mat4 view by using set mat4 in my shader class
-        lightingShader.setInt("blinn", blinn); // it sets the blinn to be the value of the blinn by using set int from my shadder class 
-        lightingShader.setBool("useTexture", true); // it sets useTexture to be ture by using the set bool in my shadder class
-        texture1.Bind(0); //binds the texture 
-        lightingShader.setInt("texture1", 0); // it sets the texture1 to be the 0 by using set int from my shadder class 
+       // lightingShader.use(); //calls to use the lighting shader that was made from my shader class 
 
+        Shader* activeShader = useCrosshatch ? &crosshatchShader : &lightingShader;
+        activeShader->use();
+
+        activeShader->setVec3("objectColor", 1.0f, 0.5f, 0.31f); //sets the object color with passing in a vec3 and calling set vec3 from my shader class
+        activeShader->setFloat("ambientK", ambientK); //sets a float using the ambientk value and my set float in my shader class
+        activeShader->setFloat("diffuseK", diffuseK); //sets a float using the diffusek value and my set float in my shader class
+        activeShader->setFloat("specularK", specularK); //sets a float using the speculark value and my set float in my shader class
+        activeShader->setFloat("shininess", shininess); //sets a float using the shininess value and my set float in my shader class
+        activeShader->setVec3ID("lightColor", lightColor); //sets the lightcolor to be the lightColor that is a vec 3 by using my shader class
+        //setVec3ID so it can be a sigle vec3 passed in 
+        activeShader->setVec3ID("lightPos", lightPos);//sets the light postion to be the lightPos that is a vec 3 by using my shader class
+        //setVec3ID so it can be a sigle vec3 passed in 
+        activeShader->setVec3ID("viewPos", cameraPos);//sets the view postion to be the cameraPos that is a vec 3 by using my shader class
+        //setVec3ID so it can be a sigle vec3 passed in 
+        activeShader->setMat4("projection", projection); //it sets the projection to be the mat4 projection by using set mat4 in my shader class
+        activeShader->setMat4("view", view); //it sets the view to be the mat4 view by using set mat4 in my shader class
+
+        if (useCrosshatch)
+        {
+            crosshatchShader.setBool("useCrosshatch", true);
+            crosshatchShader.setFloat("hatchScale", hatchScale);
+            crosshatchShader.setFloat("hatchRotation", hatchRoation);
+
+        }
+        else
+        {
+            lightingShader.setInt("blinn", blinn); // it sets the blinn to be the value of the blinn by using set int from my shadder class 
+            lightingShader.setBool("useTexture", true); // it sets useTexture to be ture by using the set bool in my shadder class
+            texture1.Bind(0); //binds the texture 
+            lightingShader.setInt("texture1", 0); // it sets the texture1 to be the 0 by using set int from my shadder class 
+        }
+       
+        lightingShader.setInt("shadingMode", shadingMode);
+        
         glUniform1i(renderAsPointsLoc, renderAsPoints);
 
         // Draw plane
-        lightingShader.use();
+       // lightingShader.use();
+        activeShader->use();
         lightingShader.setInt("shadingMode", shadingMode);
         glm::mat4 model = glm::mat4(1.0f);//it initialize to identity matrix
         model = glm::translate(model, glm::vec3(0.0f, -1.0f, 0.0f)); //makes it move down 1
-        lightingShader.setMat4("model", model);
+        activeShader->setMat4("model", model);
         if (renderAsPoints) {
             glPointSize(5.0f);  //it set point size for point cloud rendering
         }
         glm::mat3 normalMatrix = glm::mat3(glm::transpose(glm::inverse(model)));
-        lightingShader.setMat3("normalMatrix", normalMatrix);
+        activeShader->setMat3("normalMatrix", normalMatrix);
         planeMesh->draw(renderAsPoints);
 
 
         // Draw sphere
         model = glm::mat4(1.0f);
         model = glm::translate(model, glm::vec3(2.0f, 0.0f, 0.0f)); //sets the potion to be to the right 
-        lightingShader.setMat4("model", model);
+        activeShader->setMat4("model", model);
         if (renderAsPoints) {
             glPointSize(5.0f);
         }
         normalMatrix = glm::mat3(glm::transpose(glm::inverse(model)));
-        lightingShader.setMat3("normalMatrix", normalMatrix);
+        activeShader->setMat3("normalMatrix", normalMatrix);
         sphereMesh->draw(renderAsPoints);
 
         // Draw cylinder
         model = glm::mat4(1.0f);
         model = glm::translate(model, glm::vec3(-2.0f, 0.0f, 0.0f)); //sets the postion to be to the left 
-        lightingShader.setMat4("model", model);
+        activeShader->setMat4("model", model);
         if (renderAsPoints) {
             glPointSize(5.0f);
         }
         normalMatrix = glm::mat3(glm::transpose(glm::inverse(model)));
-        lightingShader.setMat3("normalMatrix", normalMatrix);
+        activeShader->setMat3("normalMatrix", normalMatrix);
         cylinderMesh->draw(renderAsPoints);
 
         model = glm::mat4(1.0f);
         model = glm::translate(model, glm::vec3(0.0f, 1.5f, 0.0f)); //sets the postion to be above 
-        lightingShader.setMat4("model", model);
+        activeShader->setMat4("model", model);
         if (renderAsPoints) {
             glPointSize(5.0f);
         }
         normalMatrix = glm::mat3(glm::transpose(glm::inverse(model)));
-        lightingShader.setMat3("normalMatrix", normalMatrix);
+        activeShader->setMat3("normalMatrix", normalMatrix);
         torusMesh->draw(renderAsPoints);
 
 
@@ -342,7 +366,7 @@ int main()
         ImGui::Separator();//adds a space
         ImGui::Text("Shapes Contols"); //adds text to the IMGui for shap contols 
        
-        Assimp::Importer importer;
+       // Assimp::Importer importer;
 
         //keeping track of the values changing
         static int lastPlaneSubdivisions = planeSubdiv;
@@ -389,6 +413,15 @@ int main()
         ImGui::Checkbox("Render As Points", &renderAsPoints); //is a check box that if checked it renders everything as points 
         const char* shadingModes[] = { "UV Mode", "Normal Mode", "Shaded Mode" };  //it is a dropdown menu for shading mode selection that lets the user change the shadign mode
         ImGui::Combo("Shading Mode", &shadingMode, shadingModes, 3);
+
+        ImGui::Separator();
+        ImGui::Text("Crosshatching Controls");
+        ImGui::Checkbox("Enable Crosshatching", &useCrosshatch);
+        if (useCrosshatch)
+        {
+            ImGui::SliderFloat("Hatch Density", &hatchScale, 0.1f, 25.0f);
+            ImGui::SliderFloat("Hatch Roation", &hatchRoation, 0.0f, 100.0f);
+        }
 
         //Dynamic Mesh Regeneration
        // Regenerate meshes only when parameters change to avoid performance impact
