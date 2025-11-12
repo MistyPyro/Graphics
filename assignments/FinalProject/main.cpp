@@ -16,6 +16,9 @@
 #include <imgui_impl_opengl3.h>
 #include "Aaron/Mesh.h"
 #include "Aaron/MeshGenerator.h"
+#include <assimp/Importer.hpp>
+#include <assimp/scene.h>
+#include <assimp/postprocess.h>
 
 //Forward declarations of callback functions
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
