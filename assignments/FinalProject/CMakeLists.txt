@@ -5,8 +5,8 @@ set(APPNAME FinalProject)
 add_executable(${APPNAME} "main.cpp" "../../core/Aaron/Shader.cpp" "../../core/Aaron/Shader.h")
 
 #Link + include dependencies
-target_link_libraries(${APPNAME} PUBLIC core IMGUI glm)
-target_include_directories(${APPNAME} PUBLIC ${CORE_INC_DIR} ${stb_INCLUDE_DIR})
+target_link_libraries(${APPNAME} PUBLIC core IMGUI glm assimp)
+target_include_directories(${APPNAME} PUBLIC ${CORE_INC_DIR} ${stb_INCLUDE_DIR} ${assimp_INCLUDE_DIR})
 
 #Copies this assignment1's asset folder to bin when it is built
 add_custom_target(copyAssets${APPNAME} ALL COMMAND ${CMAKE_COMMAND} -E copy_directory
