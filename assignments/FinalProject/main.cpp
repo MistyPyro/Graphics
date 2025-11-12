@@ -75,10 +75,22 @@ int torusSeg = 16;//creates a int for the segments around tube cross-section and
 bool renderAsPoints = false; //creates a bool to be for toggling the points to be rendered 
 GLuint renderAsPointsLoc;//it creates the uniform location for point rendering mode
 
+//skyBox
+unsigned int skyboxVAO, skyboxVBO;
+unsigned int cubemapTexture;
+
 //crossHatching controls
 bool useCrosshatch = false; //toggle the effect
 float hatchScale = 1.0f; //the desity of the hatching lines
 float hatchRoation = 0.0f; //the roation angle for the hatching pattern
+
+//the cellshading controls
+bool useCellShading = false; //toggle the effect 
+int cellLevels = 4; //the number of bands 
+float celThreshold = 0.1f; //the sharpness of the transtions of the cells
+bool useOutline = true; //it is the toggle fo the the cartoon like outlines 
+float outlineThinkness = 0.2f; //the thickness of the outlines 
+
 
 //it creates a plane mesh with specified subdivisions
 //it returns a heap-allocated Mesh object
@@ -102,6 +114,109 @@ myLib::Mesh* createTorusMeshPtr(float mainRadius, float radius, int mainSegment,
     myLib::MeshData data = myLib::createTorus(mainRadius, radius, mainSegment, segment);
     return new myLib::Mesh(data);
 }
+
+
+//the sky box cube map
+unsigned int loadCubemap(std::vector<std::string> faces)
+{
+    unsigned int textureID;
+    glGenTextures(1, &textureID);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, textureID);
+
+    int width, height, nrChannels;
+    for (unsigned int i = 0; i < faces.size(); i++)
+    {
+        unsigned char* data = stbi_load(faces[i].c_str(), &width, &height, &nrChannels, 0);
+        if (data)
+        {
+            GLenum format = GL_RGB;
+            if (nrChannels == 1)
+                format = GL_RED;
+            else if (nrChannels == 3)
+                format = GL_RGB;
+            else if (nrChannels == 4)
+                format = GL_RGBA;
+
+            glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i,
+                0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data
+            );
+            stbi_image_free(data);
+            std::cout << "Loaded cubemap face " << i << ": " << faces[i] << " (" << width << "x" << height << ", " << nrChannels << " channels)" << std::endl;
+        }
+        else
+        {
+            std::cout << "Cubemap texture failed to load at path: " << faces[i] << std::endl;
+            stbi_image_free(data);
+        }
+    }
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+
+    return textureID;
+}
+
+//the function to/that set up skybox VAO/VBO
+void setupSkybox(unsigned int& skyboxVAO, unsigned int& skyboxVBO)
+{
+    // Skybox vertices
+    float skyboxVertices[] = {
+        // positions          
+        -1.0f,  1.0f, -1.0f,
+        -1.0f, -1.0f, -1.0f,
+         1.0f, -1.0f, -1.0f,
+         1.0f, -1.0f, -1.0f,
+         1.0f,  1.0f, -1.0f,
+        -1.0f,  1.0f, -1.0f,
+
+        -1.0f, -1.0f,  1.0f,
+        -1.0f, -1.0f, -1.0f,
+        -1.0f,  1.0f, -1.0f,
+        -1.0f,  1.0f, -1.0f,
+        -1.0f,  1.0f,  1.0f,
+        -1.0f, -1.0f,  1.0f,
+
+         1.0f, -1.0f, -1.0f,
+         1.0f, -1.0f,  1.0f,
+         1.0f,  1.0f,  1.0f,
+         1.0f,  1.0f,  1.0f,
+         1.0f,  1.0f, -1.0f,
+         1.0f, -1.0f, -1.0f,
+
+        -1.0f, -1.0f,  1.0f,
+        -1.0f,  1.0f,  1.0f,
+         1.0f,  1.0f,  1.0f,
+         1.0f,  1.0f,  1.0f,
+         1.0f, -1.0f,  1.0f,
+        -1.0f, -1.0f,  1.0f,
+
+        -1.0f,  1.0f, -1.0f,
+         1.0f,  1.0f, -1.0f,
+         1.0f,  1.0f,  1.0f,
+         1.0f,  1.0f,  1.0f,
+        -1.0f,  1.0f,  1.0f,
+        -1.0f,  1.0f, -1.0f,
+
+        -1.0f, -1.0f, -1.0f,
+        -1.0f, -1.0f,  1.0f,
+         1.0f, -1.0f, -1.0f,
+         1.0f, -1.0f, -1.0f,
+        -1.0f, -1.0f,  1.0f,
+         1.0f, -1.0f,  1.0f
+    };
+
+    glGenVertexArrays(1, &skyboxVAO);
+    glGenBuffers(1, &skyboxVBO);
+    glBindVertexArray(skyboxVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, skyboxVBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(skyboxVertices), &skyboxVertices, GL_STATIC_DRAW);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+    glBindVertexArray(0);
+}
+
 
 int main()
 {
@@ -165,10 +280,25 @@ int main()
     Shader lightingShader("assets/basic_lighting.vert", "assets/basic_lighting.frag");
     Shader lightCubeShader("assets/light_cube.vert", "assets/light_cube.frag");
     Shader crosshatchShader("assets/CrossHatch.vert", "assets/CrossHatch.frag");
+    Shader cellShader("assets/CellShading.vert", "assets/CellShading.frag");
+    Shader skyboxShader("assets/SkyBox.vert", "assets/SkyBox.frag");
    // Shader ProGen("assets/Vertex.vert", "assets/Fragment.frag");
 
     //Texture2D texture1("assets/textures/Homer.png", GL_LINEAR, GL_REPEAT); //sends/uses the texture to tne texutre cpp and header to be set/constructed 
     Texture2D texture1("assets/textures/Homer.png", GL_LINEAR, GL_CLAMP_TO_EDGE); //sends/uses the texture to tne texutre cpp and header to be set/constructed 
+
+    setupSkybox(skyboxVAO, skyboxVBO);
+
+    std::vector<std::string> faces = {
+   "assets/textures/Homer.png",
+    "assets/textures/Homer.png",
+    "assets/textures/Homer.png",
+    "assets/textures/Homer.png",
+    "assets/textures/Homer.png",
+    "assets/textures/Homer.png"
+    };
+
+    cubemapTexture = loadCubemap(faces);
 
     //it/they ceate meshes for all shapes using initial parameters
     myLib::Mesh* planeMesh = createPlaneMeshPtr(planeSubdiv);
@@ -231,6 +361,23 @@ int main()
         // camera/view transformation
         glm::mat4 view = glm::lookAt(cameraPos, cameraPos + cameraFront, cameraUp);
        
+        //sky Box render
+        glDepthFunc(GL_LEQUAL);//it changes the depth function so skybox renders at max depth
+        skyboxShader.use();
+        skyboxShader.setInt("skybox", 0);
+        //it removes the translation from view matrix so that it keeps skybox centered on camera
+        glm::mat4 skyboxView = glm::mat4(glm::mat3(view));
+        skyboxShader.setMat4("view", skyboxView);
+        skyboxShader.setMat4("projection", projection);
+        glBindVertexArray(skyboxVAO);  
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_CUBE_MAP, cubemapTexture);  
+        glDrawArrays(GL_TRIANGLES, 0, 36);
+        glBindVertexArray(0);
+        glDepthFunc(GL_LESS);  
+
+
+
         // activate shader
       //  ourShader.use();
         //ourShader.setMat4("view", view);
@@ -244,7 +391,20 @@ int main()
         //activate shader when setting uniforms/drawing objects 
        // lightingShader.use(); //calls to use the lighting shader that was made from my shader class 
 
-        Shader* activeShader = useCrosshatch ? &crosshatchShader : &lightingShader;
+        Shader* activeShader; //= useCrosshatch ? &crosshatchShader : &lightingShader;
+        if (useCellShading)
+        {
+            activeShader = &cellShader;
+        }
+        else if (useCrosshatch)
+        {
+            activeShader = &crosshatchShader;
+        }
+        else
+        {
+            activeShader = &lightingShader;
+        }
+
         activeShader->use();
 
         activeShader->setVec3("objectColor", 1.0f, 0.5f, 0.31f); //sets the object color with passing in a vec3 and calling set vec3 from my shader class
@@ -261,7 +421,14 @@ int main()
         activeShader->setMat4("projection", projection); //it sets the projection to be the mat4 projection by using set mat4 in my shader class
         activeShader->setMat4("view", view); //it sets the view to be the mat4 view by using set mat4 in my shader class
 
-        if (useCrosshatch)
+        if (useCellShading)
+        {
+            cellShader.setInt("celLevels", cellLevels);
+            cellShader.setFloat("celThreshold", celThreshold);
+            cellShader.setBool("useOutline", useOutline);
+            cellShader.setFloat("outlineThickness", outlineThinkness);
+        }
+        else if (useCrosshatch)
         {
             crosshatchShader.setBool("useCrosshatch", true);
             crosshatchShader.setFloat("hatchScale", hatchScale);
@@ -274,9 +441,10 @@ int main()
             lightingShader.setBool("useTexture", true); // it sets useTexture to be ture by using the set bool in my shadder class
             texture1.Bind(0); //binds the texture 
             lightingShader.setInt("texture1", 0); // it sets the texture1 to be the 0 by using set int from my shadder class 
+            lightingShader.setInt("shadingMode", shadingMode);
         }
        
-        lightingShader.setInt("shadingMode", shadingMode);
+     
         
         glUniform1i(renderAsPointsLoc, renderAsPoints);
 
@@ -423,6 +591,20 @@ int main()
             ImGui::SliderFloat("Hatch Roation", &hatchRoation, 0.0f, 100.0f);
         }
 
+        ImGui::Separator();
+        ImGui::Text("CellShading controls");
+        ImGui::Checkbox("Enable CellShading", &useCellShading);
+        if (useCellShading)
+        {
+            ImGui::SliderInt("Color Bands", &cellLevels, 2, 8);
+            ImGui::SliderFloat("Threshold", &celThreshold, 0.0f, 0.5f);
+            ImGui::Checkbox("Enable Outlines", &useOutline);
+            if (useOutline)
+            {
+                ImGui::SliderFloat("OutLines Thinckness", &outlineThinkness, 0.05f, 0.7f);
+            }
+        }
+
         //Dynamic Mesh Regeneration
        // Regenerate meshes only when parameters change to avoid performance impact
         if (planeSubdiv != lastPlaneSubdivisions) {
@@ -479,6 +661,9 @@ int main()
     delete sphereMesh;
     delete cylinderMesh;
     delete torusMesh;
+
+    glDeleteVertexArrays(1, &skyboxVAO);
+    glDeleteBuffers(1, &skyboxVBO);
 
     // glfw: terminate, clearing all previously allocated GLFW resources.
     // ------------------------------------------------------------------
