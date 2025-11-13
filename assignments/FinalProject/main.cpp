@@ -19,6 +19,7 @@
 #include <assimp/Importer.hpp>
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
+#include "Aaron/FrameBuffer.h"
 
 //Forward declarations of callback functions
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
@@ -93,6 +94,17 @@ int cellLevels = 4; //the number of bands
 float celThreshold = 0.1f; //the sharpness of the transtions of the cells
 bool useOutline = true; //it is the toggle fo the the cartoon like outlines 
 float outlineThinkness = 0.2f; //the thickness of the outlines 
+
+//Frame buffer for post processing 
+Framebuffer* sceneBuffer = nullptr;
+
+//post processing mode
+enum PostProcessMode {
+    POST_NONE = 0,
+    POST_CROSSHATCH = 1,
+    POST_CELLSHADING = 2
+};
+int postProcessMode = POST_NONE;
 
 
 //it creates a plane mesh with specified subdivisions
@@ -221,6 +233,71 @@ void setupSkybox(unsigned int& skyboxVAO, unsigned int& skyboxVBO)
 }
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+//screen quad vertices for post processing 
+float quadVertices[] = {
+    // positions   // texCoords
+    -1.0f,  1.0f,  0.0f, 1.0f,
+    -1.0f, -1.0f,  0.0f, 0.0f,
+     1.0f, -1.0f,  1.0f, 0.0f,
+
+    -1.0f,  1.0f,  0.0f, 1.0f,
+     1.0f, -1.0f,  1.0f, 0.0f,
+     1.0f,  1.0f,  1.0f, 1.0f
+};
+
+unsigned int quadVAO, quadVBO;
+
+void setupScreenQuad() {
+    glGenVertexArrays(1, &quadVAO);
+    glGenBuffers(1, &quadVBO);
+
+    glBindVertexArray(quadVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, quadVBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), &quadVertices, GL_STATIC_DRAW);
+
+    // Position attribute
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);
+
+    // TexCoord attribute
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
+
+    glBindVertexArray(0);
+}
+
+void renderScreenQuad() {
+    glBindVertexArray(quadVAO);
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+    glBindVertexArray(0);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
 int main()
 {
    
@@ -284,6 +361,17 @@ int main()
     Shader lightCubeShader("assets/light_cube.vert", "assets/light_cube.frag");
     Shader crosshatchShader("assets/CrossHatch.vert", "assets/CrossHatch.frag");
     Shader cellShader("assets/CellShading.vert", "assets/CellShading.frag");
+
+    Shader postProcessBasic("assets/PostProcess.vert", "assets/PostProcess_Basic.frag");
+    Shader postProcessCrosshatch("assets/PostProcess.vert", "assets/PostProcess_Crosshatch.frag");
+    Shader postProcessCell("assets/PostProcess.vert", "assets/PostProcess_CellShading.frag");
+    //setting up the screen quad
+    setupScreenQuad();
+
+    //create the frame buffer
+    sceneBuffer = new Framebuffer(SCR_WIDTH, SCR_HEIGHT);
+
+
     Shader skyboxShader("assets/SkyBox.vert", "assets/SkyBox.frag");
    // Shader ProGen("assets/Vertex.vert", "assets/Fragment.frag");
 
@@ -342,6 +430,7 @@ int main()
 
         // render
        // ------
+        sceneBuffer->Bind();
         glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -394,23 +483,40 @@ int main()
         //activate shader when setting uniforms/drawing objects 
        // lightingShader.use(); //calls to use the lighting shader that was made from my shader class 
 
-        Shader* activeShader; //= useCrosshatch ? &crosshatchShader : &lightingShader;
-        if (useCellShading)
-        {
-            activeShader = &cellShader;
-        }
-        else if (useCrosshatch)
-        {
-            activeShader = &crosshatchShader;
-        }
-        else
-        {
-            activeShader = &lightingShader;
-        }
+       // Shader* activeShader; //= useCrosshatch ? &crosshatchShader : &lightingShader;
+       // if (useCellShading)
+        //{
+        //    activeShader = &cellShader;
+      //  }
+       // else if (useCrosshatch)
+      //  {
+      //      activeShader = &crosshatchShader;
+      //  }
+      //  else
+      //  {
+      //      activeShader = &lightingShader;
+    //    }
 
-        activeShader->use();
+       // activeShader->use();
+        lightingShader.use();
 
-        activeShader->setVec3("objectColor", 1.0f, 0.5f, 0.31f); //sets the object color with passing in a vec3 and calling set vec3 from my shader class
+
+        lightingShader.setVec3("objectColor", 1.0f, 0.5f, 0.31f);
+        lightingShader.setFloat("ambientK", ambientK);
+        lightingShader.setFloat("diffuseK", diffuseK);
+        lightingShader.setFloat("specularK", specularK);
+        lightingShader.setFloat("shininess", shininess);
+        lightingShader.setVec3ID("lightColor", lightColor);
+        lightingShader.setVec3ID("lightPos", lightPos);
+        lightingShader.setVec3ID("viewPos", cameraPos);
+        lightingShader.setMat4("projection", projection);
+        lightingShader.setMat4("view", view);
+        lightingShader.setInt("blinn", blinn);
+        lightingShader.setBool("useTexture", true);
+        texture1.Bind(0);
+        lightingShader.setInt("texture1", 0);
+        lightingShader.setInt("shadingMode", shadingMode);
+        /*activeShader->setVec3("objectColor", 1.0f, 0.5f, 0.31f); //sets the object color with passing in a vec3 and calling set vec3 from my shader class
         activeShader->setFloat("ambientK", ambientK); //sets a float using the ambientk value and my set float in my shader class
         activeShader->setFloat("diffuseK", diffuseK); //sets a float using the diffusek value and my set float in my shader class
         activeShader->setFloat("specularK", specularK); //sets a float using the speculark value and my set float in my shader class
@@ -445,7 +551,7 @@ int main()
             texture1.Bind(0); //binds the texture 
             lightingShader.setInt("texture1", 0); // it sets the texture1 to be the 0 by using set int from my shadder class 
             lightingShader.setInt("shadingMode", shadingMode);
-        }
+        }*/
        
      
         
@@ -453,49 +559,49 @@ int main()
 
         // Draw plane
        // lightingShader.use();
-        activeShader->use();
+        lightingShader.use();
         lightingShader.setInt("shadingMode", shadingMode);
         glm::mat4 model = glm::mat4(1.0f);//it initialize to identity matrix
         model = glm::translate(model, glm::vec3(0.0f, -1.0f, 0.0f)); //makes it move down 1
-        activeShader->setMat4("model", model);
+        lightingShader.setMat4("model", model);
         if (renderAsPoints) {
             glPointSize(5.0f);  //it set point size for point cloud rendering
         }
         glm::mat3 normalMatrix = glm::mat3(glm::transpose(glm::inverse(model)));
-        activeShader->setMat3("normalMatrix", normalMatrix);
+        lightingShader.setMat3("normalMatrix", normalMatrix);
         planeMesh->draw(renderAsPoints);
 
 
         // Draw sphere
         model = glm::mat4(1.0f);
         model = glm::translate(model, glm::vec3(2.0f, 0.0f, 0.0f)); //sets the potion to be to the right 
-        activeShader->setMat4("model", model);
+        lightingShader.setMat4("model", model);
         if (renderAsPoints) {
             glPointSize(5.0f);
         }
         normalMatrix = glm::mat3(glm::transpose(glm::inverse(model)));
-        activeShader->setMat3("normalMatrix", normalMatrix);
+        lightingShader.setMat3("normalMatrix", normalMatrix);
         sphereMesh->draw(renderAsPoints);
 
         // Draw cylinder
         model = glm::mat4(1.0f);
         model = glm::translate(model, glm::vec3(-2.0f, 0.0f, 0.0f)); //sets the postion to be to the left 
-        activeShader->setMat4("model", model);
+        lightingShader.setMat4("model", model);
         if (renderAsPoints) {
             glPointSize(5.0f);
         }
         normalMatrix = glm::mat3(glm::transpose(glm::inverse(model)));
-        activeShader->setMat3("normalMatrix", normalMatrix);
+        lightingShader.setMat3("normalMatrix", normalMatrix);
         cylinderMesh->draw(renderAsPoints);
 
         model = glm::mat4(1.0f);
         model = glm::translate(model, glm::vec3(0.0f, 1.5f, 0.0f)); //sets the postion to be above 
-        activeShader->setMat4("model", model);
+        lightingShader.setMat4("model", model);
         if (renderAsPoints) {
             glPointSize(5.0f);
         }
         normalMatrix = glm::mat3(glm::transpose(glm::inverse(model)));
-        activeShader->setMat3("normalMatrix", normalMatrix);
+        lightingShader.setMat3("normalMatrix", normalMatrix);
         torusMesh->draw(renderAsPoints);
 
 
@@ -509,7 +615,46 @@ int main()
        // lightSphereMesh.draw(false);
 
 
+        sceneBuffer->UnBind();
 
+        // SECOND PASS: Apply post-processing to screen
+        glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT);
+        glDisable(GL_DEPTH_TEST);
+
+        Shader* postShader = nullptr;
+
+        if (postProcessMode == POST_CROSSHATCH) {
+            postShader = &postProcessCrosshatch;
+            postShader->use();
+            postShader->setFloat("hatchScale", hatchScale);
+            postShader->setFloat("hatchRotation", hatchRoation);
+            postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
+        }
+        else if (postProcessMode == POST_CELLSHADING) {
+            postShader = &postProcessCell;
+            postShader->use();
+            postShader->setInt("celLevels", cellLevels);
+            postShader->setFloat("celThreshold", celThreshold);
+            postShader->setBool("useOutline", useOutline);
+            postShader->setFloat("outlineThickness", outlineThinkness);
+            postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
+        }
+        else {
+            postShader = &postProcessBasic;
+            postShader->use();
+        }
+
+        postShader->setInt("screenTexture", 0);
+        postShader->setInt("depthTexture", 1);
+
+        sceneBuffer->BindColorTexture(0);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, sceneBuffer->GetDepthTexture());
+
+        renderScreenQuad();
+
+        glEnable(GL_DEPTH_TEST);
         //start drawing ImGUI
         ImGui_ImplGlfw_NewFrame();
         ImGui_ImplOpenGL3_NewFrame();
@@ -585,7 +730,7 @@ int main()
         const char* shadingModes[] = { "UV Mode", "Normal Mode", "Shaded Mode" };  //it is a dropdown menu for shading mode selection that lets the user change the shadign mode
         ImGui::Combo("Shading Mode", &shadingMode, shadingModes, 3);
 
-        ImGui::Separator();
+        /*/ImGui::Separator();
         ImGui::Text("Crosshatching Controls");
         ImGui::Checkbox("Enable Crosshatching", &useCrosshatch);
         if (useCrosshatch)
@@ -605,6 +750,24 @@ int main()
             if (useOutline)
             {
                 ImGui::SliderFloat("OutLines Thinckness", &outlineThinkness, 0.05f, 0.7f);
+            }
+        }*/
+        ImGui::Separator();
+        ImGui::Text("Post-Processing Effects");
+
+        const char* postModes[] = { "None", "Crosshatch", "Cell Shading" };
+        ImGui::Combo("Post-Process Mode", &postProcessMode, postModes, 3);
+
+        if (postProcessMode == POST_CROSSHATCH) {
+            ImGui::SliderFloat("Hatch Density", &hatchScale, 0.1f, 25.0f);
+            ImGui::SliderFloat("Hatch Rotation", &hatchRoation, 0.0f, 100.0f);
+        }
+        else if (postProcessMode == POST_CELLSHADING) {
+            ImGui::SliderInt("Color Bands", &cellLevels, 2, 8);
+            ImGui::SliderFloat("Threshold", &celThreshold, 0.0f, 0.5f);
+            ImGui::Checkbox("Enable Outlines", &useOutline);
+            if (useOutline) {
+                ImGui::SliderFloat("Outline Thickness", &outlineThinkness, 0.05f, 0.7f);
             }
         }
 
@@ -653,6 +816,8 @@ int main()
         glfwPollEvents();
     }
 
+
+
     // optional: de-allocate all resources once they've outlived their purpose:
     // ------------------------------------------------------------------------
    // glDeleteVertexArrays(1, &VAO);
@@ -668,10 +833,24 @@ int main()
     glDeleteVertexArrays(1, &skyboxVAO);
     glDeleteBuffers(1, &skyboxVBO);
 
+    delete sceneBuffer;
+    glDeleteVertexArrays(1, &quadVAO);
+    glDeleteBuffers(1, &quadVBO);
+
     // glfw: terminate, clearing all previously allocated GLFW resources.
     // ------------------------------------------------------------------
     glfwTerminate();
     return 0;
+}
+
+void framebuffer_size_callback(GLFWwindow* window, int width, int height)
+{
+    glViewport(0, 0, width, height);
+
+    // Resize framebuffer
+    if (sceneBuffer) {
+        sceneBuffer->Resize(width, height);
+    }
 }
 
 // process all input: query GLFW whether relevant keys are pressed/released this frame and react accordingly
@@ -760,12 +939,12 @@ void processInput(GLFWwindow* window)
 
 // glfw: whenever the window size changed (by OS or user resize) this callback function executes
 // ---------------------------------------------------------------------------------------------
-void framebuffer_size_callback(GLFWwindow* window, int width, int height)
-{
+//void framebuffer_size_callback(GLFWwindow* window, int width, int height)
+//{
     //the gl viewport 
     // make sure the viewport matches the new window dimensions
-    glViewport(0, 0, width, height);
-}
+  //  glViewport(0, 0, width, height);
+//}
 
 // glfw: whenever the mouse moves, this callback is called
 // -------------------------------------------------------
