@@ -16,8 +16,8 @@ namespace myLib {
         void draw(bool drawAsPoints = false);
         void drawModel(Shader &shader);
 
-        Mesh(const Mesh&) = delete; //makes sure the thigns are not copied 
-        Mesh& operator=(const Mesh&) = delete;
+        //Mesh(const Mesh&); //makes sure the thigns are not copied 
+        //Mesh& operator=(const Mesh&) = delete;
 
         std::vector<someTexture> textures;
 

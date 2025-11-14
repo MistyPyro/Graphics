@@ -437,7 +437,7 @@ int main()
     setupScreenQuad();
 
     //load model -----------------------------
-    myLib::Model ourModel("assets/models/Spider-Man.fbx");
+    myLib::Model ourModel("assets/models/Iphone seceond version finished.fbx");
 
     //create the frame buffer
     sceneBuffer = new Framebuffer(SCR_WIDTH, SCR_HEIGHT);
