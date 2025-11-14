@@ -1,6 +1,7 @@
 #pragma once
 #include <glm/glm.hpp>
 #include <vector>
+#include <string>
 
 namespace myLib {
 
@@ -11,10 +12,16 @@ namespace myLib {
         glm::vec2 uv;// Texture coordinates or uv cordnates'
     };
 
+    //stores texture info for model loading
+    struct someTexture {
+        unsigned int id;
+        std::string type;
+    };
+
     // Data structure for storing vertices and indices
     struct MeshData {
         std::vector<Vertex> vertices;
         std::vector<unsigned int> indices;
+        std::vector<someTexture> textures;
     };
-
 }

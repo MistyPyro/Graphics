@@ -1,5 +1,6 @@
 #pragma once
 #include "Vertex.h"
+#include "Shader.h"
 
 namespace myLib {
 
@@ -13,9 +14,12 @@ namespace myLib {
 
         // Draws the mesh
         void draw(bool drawAsPoints = false);
+        void drawModel(Shader &shader);
 
         Mesh(const Mesh&) = delete; //makes sure the thigns are not copied 
         Mesh& operator=(const Mesh&) = delete;
+
+        std::vector<someTexture> textures;
 
     private:
         unsigned int m_vao;

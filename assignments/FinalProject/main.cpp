@@ -20,6 +20,7 @@
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
 #include "Aaron/FrameBuffer.h"
+#include "Aaron/Model.h"
 
 //Forward declarations of callback functions
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
@@ -416,6 +417,7 @@ int main()
     Shader lightCubeShader("assets/light_cube.vert", "assets/light_cube.frag");
     Shader crosshatchShader("assets/CrossHatch.vert", "assets/CrossHatch.frag");
     Shader cellShader("assets/CellShading.vert", "assets/CellShading.frag");
+    Shader modelShader("assets/model.vert", "assets/model.frag");
 
 
     Shader xrayShader("assets/XRay.vert", "assets/XRay.frag");
@@ -433,6 +435,9 @@ int main()
     Shader postProcessCell("assets/PostProcess.vert", "assets/PostProcess_CellShading.frag");
     //setting up the screen quad
     setupScreenQuad();
+
+    //load model -----------------------------
+    myLib::Model ourModel("assets/models/Spider-Man.fbx");
 
     //create the frame buffer
     sceneBuffer = new Framebuffer(SCR_WIDTH, SCR_HEIGHT);
@@ -736,6 +741,20 @@ int main()
         lightCubeShader.setMat4("model", model);
        // lightSphereMesh.draw(false);
 
+        modelShader.use();
+
+        // view/projection transformations
+        projection = glm::perspective(glm::radians(fov), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
+        view = glm::lookAt(cameraPos, cameraPos + cameraFront, cameraUp);
+        modelShader.setMat4("projection", projection);
+        modelShader.setMat4("view", view);
+
+        // render the loaded model
+        model = glm::mat4(1.0f);
+        model = glm::translate(model, glm::vec3(0.0f, 0.0f, 0.0f)); // translate it down so it's at the center of the scene
+        model = glm::scale(model, glm::vec3(1.0f, 1.0f, 1.0f));	// it's a bit too big for our scene, so scale it down
+        modelShader.setMat4("model", model);
+        ourModel.Draw(modelShader);
 
         sceneBuffer->UnBind();
 
