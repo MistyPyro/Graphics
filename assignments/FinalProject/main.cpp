@@ -102,9 +102,64 @@ Framebuffer* sceneBuffer = nullptr;
 enum PostProcessMode {
     POST_NONE = 0,
     POST_CROSSHATCH = 1,
-    POST_CELLSHADING = 2
+    POST_CELLSHADING = 2,
+    POST_SKETCH = 3,
+    POST_OILPAINT = 4,
+    POST_WATERCOLOR = 5,
+    POST_PIXELATION = 6
 };
 int postProcessMode = POST_NONE;
+
+enum RenderMode {
+    RENDER_NORMAL = 0,
+    RENDER_XRAY = 1,
+    RENDER_DISSOLVE = 2,
+    RENDER_HOLOGRAM = 3
+};
+int renderMode = RENDER_NORMAL;
+
+// X-Ray controls
+glm::vec3 xrayColor = glm::vec3(0.0f, 0.8f, 1.0f);
+float rimPower = 3.0f;
+float xrayTransparency = 0.3f;
+float rimIntensity = 1.5f;
+float innerGlow = 0.2f;
+
+// Dissolve controls
+float dissolveAmount = 0.5f;
+float dissolveEdgeWidth = 0.1f;
+glm::vec3 dissolveEdgeColor = glm::vec3(1.0f, 0.5f, 0.0f);
+float dissolveNoiseScale = 3.0f;
+
+// Hologram controls
+glm::vec3 holoColor = glm::vec3(0.0f, 1.0f, 0.8f);
+float scanLineFrequency = 20.0f;
+float scanLineSpeed = 2.0f;
+float glitchIntensity = 0.3f;
+float holoRimPower = 2.0f;
+float holoTransparency = 0.4f;
+float flickerSpeed = 5.0f;
+
+// Sketch controls
+float sketchDensity = 5.0f;
+float sketchIntensity = 0.8f;
+float paperTexture = 0.3f;
+
+// Oil Paint controls
+int brushRadius = 3;
+float oilColorLevels = 8.0f;
+float oilEdgeStrength = 0.5f;
+
+// Watercolor controls
+float bleedAmount = 0.5f;
+float edgeDarkening = 0.3f;
+float paperGrain = 0.15f;
+float colorIntensity = 1.2f;
+
+// Pixelation controls
+float pixelSize = 8.0f;
+bool colorReduction = true;
+float pixelColorLevels = 8.0f;
 
 
 //it creates a plane mesh with specified subdivisions
@@ -362,6 +417,17 @@ int main()
     Shader crosshatchShader("assets/CrossHatch.vert", "assets/CrossHatch.frag");
     Shader cellShader("assets/CellShading.vert", "assets/CellShading.frag");
 
+
+    Shader xrayShader("assets/XRay.vert", "assets/XRay.frag");
+    Shader dissolveShader("assets/Dissolve.vert", "assets/Dissolve.frag");
+    Shader hologramShader("assets/Hologram.vert", "assets/Hologram.frag");
+
+    Shader postProcessSketch("assets/PostProcess.vert", "assets/PostProcess_Sketch.frag");
+    Shader postProcessOilPaint("assets/PostProcess.vert", "assets/PostProcess_OilPaint.frag");
+    Shader postProcessWatercolor("assets/PostProcess.vert", "assets/PostProcess_Watercolor.frag");
+    Shader postProcessPixelation("assets/PostProcess.vert", "assets/PostProcess_Pixelation.frag");
+
+
     Shader postProcessBasic("assets/PostProcess.vert", "assets/PostProcess_Basic.frag");
     Shader postProcessCrosshatch("assets/PostProcess.vert", "assets/PostProcess_Crosshatch.frag");
     Shader postProcessCell("assets/PostProcess.vert", "assets/PostProcess_CellShading.frag");
@@ -498,10 +564,24 @@ int main()
     //    }
 
        // activeShader->use();
-        lightingShader.use();
+       // lightingShader.use();
+
+        Shader* activeShader = &lightingShader;
+
+        if (renderMode == RENDER_XRAY) {
+            activeShader = &xrayShader;
+        }
+        else if (renderMode == RENDER_DISSOLVE) {
+            activeShader = &dissolveShader;
+        }
+        else if (renderMode == RENDER_HOLOGRAM) {
+            activeShader = &hologramShader;
+        }
+
+        activeShader->use();
 
 
-        lightingShader.setVec3("objectColor", 1.0f, 0.5f, 0.31f);
+        /*lightingShader.setVec3("objectColor", 1.0f, 0.5f, 0.31f);
         lightingShader.setFloat("ambientK", ambientK);
         lightingShader.setFloat("diffuseK", diffuseK);
         lightingShader.setFloat("specularK", specularK);
@@ -515,8 +595,8 @@ int main()
         lightingShader.setBool("useTexture", true);
         texture1.Bind(0);
         lightingShader.setInt("texture1", 0);
-        lightingShader.setInt("shadingMode", shadingMode);
-        /*activeShader->setVec3("objectColor", 1.0f, 0.5f, 0.31f); //sets the object color with passing in a vec3 and calling set vec3 from my shader class
+        lightingShader.setInt("shadingMode", shadingMode);*/
+        activeShader->setVec3("objectColor", 1.0f, 0.5f, 0.31f); //sets the object color with passing in a vec3 and calling set vec3 from my shader class
         activeShader->setFloat("ambientK", ambientK); //sets a float using the ambientk value and my set float in my shader class
         activeShader->setFloat("diffuseK", diffuseK); //sets a float using the diffusek value and my set float in my shader class
         activeShader->setFloat("specularK", specularK); //sets a float using the speculark value and my set float in my shader class
@@ -529,8 +609,47 @@ int main()
         //setVec3ID so it can be a sigle vec3 passed in 
         activeShader->setMat4("projection", projection); //it sets the projection to be the mat4 projection by using set mat4 in my shader class
         activeShader->setMat4("view", view); //it sets the view to be the mat4 view by using set mat4 in my shader class
-
-        if (useCellShading)
+        if (renderMode == RENDER_NORMAL) {
+            lightingShader.setVec3("objectColor", 1.0f, 0.5f, 0.31f);
+            lightingShader.setFloat("ambientK", ambientK);
+            lightingShader.setFloat("diffuseK", diffuseK);
+            lightingShader.setFloat("specularK", specularK);
+            lightingShader.setFloat("shininess", shininess);
+            lightingShader.setVec3ID("lightColor", lightColor);
+            lightingShader.setVec3ID("lightPos", lightPos);
+            lightingShader.setInt("blinn", blinn);
+            lightingShader.setBool("useTexture", true);
+            texture1.Bind(0);
+            lightingShader.setInt("texture1", 0);
+            lightingShader.setInt("shadingMode", shadingMode);
+        }
+        else if (renderMode == RENDER_XRAY) {
+            xrayShader.setVec3ID("xrayColor", xrayColor);
+            xrayShader.setFloat("rimPower", rimPower);
+            xrayShader.setFloat("transparency", xrayTransparency);
+            xrayShader.setFloat("rimIntensity", rimIntensity);
+            xrayShader.setFloat("innerGlow", innerGlow);
+        }
+        else if (renderMode == RENDER_DISSOLVE) {
+            dissolveShader.setVec3ID("lightPos", lightPos);
+            dissolveShader.setVec3ID("lightColor", lightColor);
+            dissolveShader.setVec3("objectColor", 1.0f, 0.5f, 0.31f);
+            dissolveShader.setFloat("dissolveAmount", dissolveAmount);
+            dissolveShader.setFloat("edgeWidth", dissolveEdgeWidth);
+            dissolveShader.setVec3ID("edgeColor", dissolveEdgeColor);
+            dissolveShader.setFloat("noiseScale", dissolveNoiseScale);
+        }
+        else if (renderMode == RENDER_HOLOGRAM) {
+            hologramShader.setFloat("time", glfwGetTime());
+            hologramShader.setVec3ID("holoColor", holoColor);
+            hologramShader.setFloat("scanLineFrequency", scanLineFrequency);
+            hologramShader.setFloat("scanLineSpeed", scanLineSpeed);
+            hologramShader.setFloat("glitchIntensity", glitchIntensity);
+            hologramShader.setFloat("rimPower", holoRimPower);
+            hologramShader.setFloat("transparency", holoTransparency);
+            hologramShader.setFloat("flickerSpeed", flickerSpeed);
+        }
+       /* if (useCellShading)
         {
             cellShader.setInt("celLevels", cellLevels);
             cellShader.setFloat("celThreshold", celThreshold);
@@ -559,49 +678,52 @@ int main()
 
         // Draw plane
        // lightingShader.use();
-        lightingShader.use();
-        lightingShader.setInt("shadingMode", shadingMode);
+        activeShader->use();
+        //lightingShader.setInt("shadingMode", shadingMode);
+        if (renderMode == RENDER_NORMAL) {
+            activeShader->setInt("shadingMode", shadingMode);
+        }
         glm::mat4 model = glm::mat4(1.0f);//it initialize to identity matrix
         model = glm::translate(model, glm::vec3(0.0f, -1.0f, 0.0f)); //makes it move down 1
-        lightingShader.setMat4("model", model);
+        activeShader->setMat4("model", model);
         if (renderAsPoints) {
             glPointSize(5.0f);  //it set point size for point cloud rendering
         }
         glm::mat3 normalMatrix = glm::mat3(glm::transpose(glm::inverse(model)));
-        lightingShader.setMat3("normalMatrix", normalMatrix);
+        activeShader->setMat3("normalMatrix", normalMatrix);
         planeMesh->draw(renderAsPoints);
 
 
         // Draw sphere
         model = glm::mat4(1.0f);
         model = glm::translate(model, glm::vec3(2.0f, 0.0f, 0.0f)); //sets the potion to be to the right 
-        lightingShader.setMat4("model", model);
+        activeShader->setMat4("model", model);
         if (renderAsPoints) {
             glPointSize(5.0f);
         }
         normalMatrix = glm::mat3(glm::transpose(glm::inverse(model)));
-        lightingShader.setMat3("normalMatrix", normalMatrix);
+        activeShader->setMat3("normalMatrix", normalMatrix);
         sphereMesh->draw(renderAsPoints);
 
         // Draw cylinder
         model = glm::mat4(1.0f);
         model = glm::translate(model, glm::vec3(-2.0f, 0.0f, 0.0f)); //sets the postion to be to the left 
-        lightingShader.setMat4("model", model);
+        activeShader->setMat4("model", model);
         if (renderAsPoints) {
             glPointSize(5.0f);
         }
         normalMatrix = glm::mat3(glm::transpose(glm::inverse(model)));
-        lightingShader.setMat3("normalMatrix", normalMatrix);
+        activeShader->setMat3("normalMatrix", normalMatrix);
         cylinderMesh->draw(renderAsPoints);
 
         model = glm::mat4(1.0f);
         model = glm::translate(model, glm::vec3(0.0f, 1.5f, 0.0f)); //sets the postion to be above 
-        lightingShader.setMat4("model", model);
+        activeShader->setMat4("model", model);
         if (renderAsPoints) {
             glPointSize(5.0f);
         }
         normalMatrix = glm::mat3(glm::transpose(glm::inverse(model)));
-        lightingShader.setMat3("normalMatrix", normalMatrix);
+        activeShader->setMat3("normalMatrix", normalMatrix);
         torusMesh->draw(renderAsPoints);
 
 
@@ -640,10 +762,64 @@ int main()
             postShader->setFloat("outlineThickness", outlineThinkness);
             postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
         }
+        else if (postProcessMode == POST_SKETCH) {
+            postShader = &postProcessSketch;
+            postShader->use();
+            postShader->setFloat("sketchDensity", sketchDensity);
+            postShader->setFloat("sketchIntensity", sketchIntensity);
+            postShader->setFloat("paperTexture", paperTexture);
+            postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
+        }
+        else if (postProcessMode == POST_OILPAINT) {
+            postShader = &postProcessOilPaint;
+            postShader->use();
+            postShader->setInt("brushRadius", brushRadius);
+            postShader->setFloat("colorLevels", oilColorLevels);
+            postShader->setFloat("edgeStrength", oilEdgeStrength);
+            postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
+        }
+        else if (postProcessMode == POST_WATERCOLOR) {
+            postShader = &postProcessWatercolor;
+            postShader->use();
+            postShader->setFloat("bleedAmount", bleedAmount);
+            postShader->setFloat("edgeDarkening", edgeDarkening);
+            postShader->setFloat("paperGrain", paperGrain);
+            postShader->setFloat("colorIntensity", colorIntensity);
+            postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
+        }
+        else if (postProcessMode == POST_PIXELATION) {
+            postShader = &postProcessPixelation;
+            postShader->use();
+            postShader->setFloat("pixelSize", pixelSize);
+            postShader->setBool("colorReduction", colorReduction);
+            postShader->setFloat("colorLevels", pixelColorLevels);
+            postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
+        }
         else {
             postShader = &postProcessBasic;
             postShader->use();
         }
+
+        /*if (postProcessMode == POST_CROSSHATCH) {
+            postShader = &postProcessCrosshatch;
+            postShader->use();
+            postShader->setFloat("hatchScale", hatchScale);
+            postShader->setFloat("hatchRotation", hatchRoation);
+            postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
+        }
+        else if (postProcessMode == POST_CELLSHADING) {
+            postShader = &postProcessCell;
+            postShader->use();
+            postShader->setInt("celLevels", cellLevels);
+            postShader->setFloat("celThreshold", celThreshold);
+            postShader->setBool("useOutline", useOutline);
+            postShader->setFloat("outlineThickness", outlineThinkness);
+            postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
+        }
+        else {
+            postShader = &postProcessBasic;
+            postShader->use();
+        }*/
 
         postShader->setInt("screenTexture", 0);
         postShader->setInt("depthTexture", 1);
@@ -752,7 +928,7 @@ int main()
                 ImGui::SliderFloat("OutLines Thinckness", &outlineThinkness, 0.05f, 0.7f);
             }
         }*/
-        ImGui::Separator();
+      /*  ImGui::Separator();
         ImGui::Text("Post-Processing Effects");
 
         const char* postModes[] = { "None", "Crosshatch", "Cell Shading" };
@@ -769,7 +945,78 @@ int main()
             if (useOutline) {
                 ImGui::SliderFloat("Outline Thickness", &outlineThinkness, 0.05f, 0.7f);
             }
+        }*/
+        ImGui::Separator();
+        ImGui::Text("Render Mode");
+
+        const char* renderModes[] = { "Normal", "X-Ray", "Dissolve", "Hologram" };
+        ImGui::Combo("Render Mode", &renderMode, renderModes, 4);
+
+        if (renderMode == RENDER_XRAY) {
+            ImGui::ColorEdit3("X-Ray Color", &xrayColor.r);
+            ImGui::SliderFloat("Rim Power", &rimPower, 1.0f, 10.0f);
+            ImGui::SliderFloat("Transparency", &xrayTransparency, 0.0f, 1.0f);
+            ImGui::SliderFloat("Rim Intensity", &rimIntensity, 0.0f, 3.0f);
+            ImGui::SliderFloat("Inner Glow", &innerGlow, 0.0f, 1.0f);
         }
+        else if (renderMode == RENDER_DISSOLVE) {
+            ImGui::SliderFloat("Dissolve Amount", &dissolveAmount, 0.0f, 1.0f);
+            ImGui::SliderFloat("Edge Width", &dissolveEdgeWidth, 0.01f, 0.3f);
+            ImGui::ColorEdit3("Edge Color", &dissolveEdgeColor.r);
+            ImGui::SliderFloat("Noise Scale", &dissolveNoiseScale, 1.0f, 10.0f);
+        }
+        else if (renderMode == RENDER_HOLOGRAM) {
+            ImGui::ColorEdit3("Holo Color", &holoColor.r);
+            ImGui::SliderFloat("Scan Frequency", &scanLineFrequency, 5.0f, 50.0f);
+            ImGui::SliderFloat("Scan Speed", &scanLineSpeed, 0.5f, 5.0f);
+            ImGui::SliderFloat("Glitch Intensity", &glitchIntensity, 0.0f, 1.0f);
+            ImGui::SliderFloat("Holo Rim Power", &holoRimPower, 1.0f, 5.0f);
+            ImGui::SliderFloat("Holo Transparency", &holoTransparency, 0.0f, 1.0f);
+            ImGui::SliderFloat("Flicker Speed", &flickerSpeed, 1.0f, 10.0f);
+        }
+
+        ImGui::Separator();
+        ImGui::Text("Post-Processing Effects");
+
+        const char* postModes[] = { "None", "Crosshatch", "Cell Shading", "Sketch", "Oil Paint", "Watercolor", "Pixelation" };
+        ImGui::Combo("Post-Process Mode", &postProcessMode, postModes, 7);
+
+        if (postProcessMode == POST_CROSSHATCH) {
+            ImGui::SliderFloat("Hatch Density", &hatchScale, 0.1f, 25.0f);
+            ImGui::SliderFloat("Hatch Rotation", &hatchRoation, 0.0f, 100.0f);
+        }
+        else if (postProcessMode == POST_CELLSHADING) {
+            ImGui::SliderInt("Color Bands", &cellLevels, 2, 8);
+            ImGui::SliderFloat("Threshold", &celThreshold, 0.0f, 0.5f);
+            ImGui::Checkbox("Enable Outlines", &useOutline);
+            if (useOutline) {
+                ImGui::SliderFloat("Outline Thickness", &outlineThinkness, 0.05f, 0.7f);
+            }
+        }
+        else if (postProcessMode == POST_SKETCH) {
+            ImGui::SliderFloat("Sketch Density", &sketchDensity, 1.0f, 20.0f);
+            ImGui::SliderFloat("Sketch Intensity", &sketchIntensity, 0.1f, 2.0f);
+            ImGui::SliderFloat("Paper Texture", &paperTexture, 0.0f, 1.0f);
+        }
+        else if (postProcessMode == POST_OILPAINT) {
+            ImGui::SliderInt("Brush Radius", &brushRadius, 1, 8);
+            ImGui::SliderFloat("Color Levels", &oilColorLevels, 2.0f, 16.0f);
+            ImGui::SliderFloat("Edge Strength", &oilEdgeStrength, 0.0f, 1.0f);
+        }
+        else if (postProcessMode == POST_WATERCOLOR) {
+            ImGui::SliderFloat("Bleed Amount", &bleedAmount, 0.0f, 2.0f);
+            ImGui::SliderFloat("Edge Darkening", &edgeDarkening, 0.0f, 1.0f);
+            ImGui::SliderFloat("Paper Grain", &paperGrain, 0.0f, 0.5f);
+            ImGui::SliderFloat("Color Intensity", &colorIntensity, 0.5f, 2.0f);
+        }
+        else if (postProcessMode == POST_PIXELATION) {
+            ImGui::SliderFloat("Pixel Size", &pixelSize, 2.0f, 32.0f);
+            ImGui::Checkbox("Color Reduction", &colorReduction);
+            if (colorReduction) {
+                ImGui::SliderFloat("Color Levels", &pixelColorLevels, 2.0f, 32.0f);
+            }
+        }
+
 
         //Dynamic Mesh Regeneration
        // Regenerate meshes only when parameters change to avoid performance impact
