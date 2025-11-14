@@ -40,12 +40,12 @@ namespace myLib {
         glBindVertexArray(0);
     }
 
-    Mesh::~Mesh() {
-        // Delete OpenGL resources
-        glDeleteVertexArrays(1, &m_vao);
-        glDeleteBuffers(1, &m_vbo);
-        glDeleteBuffers(1, &m_ebo);
-    }
+    //Mesh::~Mesh() {
+    //    // Delete OpenGL resources
+    //    glDeleteVertexArrays(1, &m_vao);
+    //    glDeleteBuffers(1, &m_vbo);
+    //    glDeleteBuffers(1, &m_ebo);
+    //}
 
     void Mesh::draw(bool drawAsPoints) {
         // Bind VAO

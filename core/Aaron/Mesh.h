@@ -10,7 +10,7 @@ namespace myLib {
         Mesh(const MeshData& meshData);
 
         // Destructor: Clean up the code/class 
-        ~Mesh();
+        //~Mesh();
 
         // Draws the mesh
         void draw(bool drawAsPoints = false);
