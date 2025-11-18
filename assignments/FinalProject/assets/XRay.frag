@@ -21,6 +21,7 @@ void main()
     float rimFactor = 1.0 - max(dot(norm, viewDir), 0.0);
     rimFactor = pow(rimFactor, rimPower);
     
+
     // Create inner glow (inverted rim)
     float innerFactor = max(dot(norm, viewDir), 0.0);
     innerFactor = pow(innerFactor, 2.0);
