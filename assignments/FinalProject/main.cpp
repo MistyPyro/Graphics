@@ -437,7 +437,7 @@ int main()
     setupScreenQuad();
 
     //load model -----------------------------
-    myLib::Model ourModel("assets/models/eyeball.fbx");
+    myLib::Model ourModel("assets/models/Spider-Man.fbx");
 
     //create the frame buffer
     sceneBuffer = new Framebuffer(SCR_WIDTH, SCR_HEIGHT);
@@ -751,8 +751,9 @@ int main()
 
         // render the loaded model
         model = glm::mat4(1.0f);
-        model = glm::translate(model, glm::vec3(0.0f, 0.0f, 0.0f)); // translate it down so it's at the center of the scene
+        model = glm::translate(model, glm::vec3(0.0f, -1.0f, 0.0f)); // translate it down so it's at the center of the scene
         model = glm::scale(model, glm::vec3(1.0f, 1.0f, 1.0f));	// it's a bit too big for our scene, so scale it down
+        model = glm::rotate(model, glm::radians(float(90)), glm::vec3(-1.0f, 0.0f, 0.0f));
         modelShader.setMat4("model", model);
         ourModel.Draw(modelShader);
 

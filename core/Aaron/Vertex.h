@@ -16,6 +16,7 @@ namespace myLib {
     struct someTexture {
         unsigned int id;
         std::string type;
+        std::string path;
     };
 
     // Data structure for storing vertices and indices

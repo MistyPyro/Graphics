@@ -4,11 +4,13 @@
 #include <assimp/Importer.hpp>
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
+#include <vector>
 
 namespace myLib {
 	class Model
 	{
 	public:
+		std::vector<someTexture> textures_loaded;
 		Model(char* path)
 		{
 			loadModel(path);
@@ -17,7 +19,7 @@ namespace myLib {
 	private:
 		//model data
 		std::vector<Mesh> meshes;
-		std::string directory;
+		std::string directory = "/Spiderman-Textures";
 
 		void loadModel(std::string path);
 		void processNode(aiNode* node, const aiScene* scene);
