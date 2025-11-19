@@ -171,6 +171,63 @@ float modelTrackingSpeed = 5.0f; //speed at which the model follows the mouse
 float modelMoveSpeed = 2.0f; //speed of the model movement
 glm::vec3 currentModelPos = glm::vec3(0.0f, -1.0f, 0.0f);
 
+//Web Swing system  
+struct Web {
+    glm::vec3 startPos;// Where web starts (Spider-Man's hand)
+    glm::vec3 endPos;// Where web attaches
+    float lifetime; // How long web has existed
+    float maxLifetime; // When to delete web
+    bool isActive; // Is this web currently attached
+};
+
+std::vector<Web> activeWebs;
+float WEB_MAX_LIFETIME = 3.0f;  // Webs disappear after 3 seconds
+const float WEB_SHOOT_DISTANCE = 10.0f;  // How far webs can reach
+
+// Web Swinging Physics
+bool isSwinging = false;
+glm::vec3 swingAnchor = glm::vec3(0.0f);  // Where the web is attached
+glm::vec3 spiderManVelocity = glm::vec3(0.0f);  // Current velocity
+float swingLength = 0.0f;  // Length of the web
+const float GRAVITY = -9.8f;
+const float SWING_DAMPING = 0.98f;  // Air resistance
+const float PLAYER_SWING_FORCE = 10.0f;  // How much control player has
+
+// Web Visual Settings
+glm::vec3 webColor = glm::vec3(0.9f, 0.9f, 0.9f);
+float webThickness = 0.02f;
+
+std::vector<unsigned int> skyboxTextures;
+int currentSkyboxIndex = 0;
+
+std::vector<myLib::Model*> models;
+int currentModelIndex = 0;
+
+
+struct Particle {
+    glm::vec3 position;
+    glm::vec3 velocity;
+    float lifetime;
+    float maxLifetime;
+};
+
+std::vector<Particle> webParticles;
+
+void createWebImpactParticles(const glm::vec3& position) {
+    for (int i = 0; i < 20; i++) {
+        Particle p;
+        p.position = position;
+        p.velocity = glm::vec3(
+            (rand() % 200 - 100) / 100.0f,
+            (rand() % 200 - 100) / 100.0f,
+            (rand() % 200 - 100) / 100.0f
+        ) * 2.0f;
+        p.lifetime = 0.0f;
+        p.maxLifetime = 0.5f;
+        webParticles.push_back(p);
+    }
+}
+
 
 //it creates a plane mesh with specified subdivisions
 //it returns a heap-allocated Mesh object
@@ -351,9 +408,142 @@ void renderScreenQuad() {
     glBindVertexArray(0);
 }
 
+void drawWebLine(const glm::vec3& start, const glm::vec3& end, Shader& shader, const glm::mat4& view, const glm::mat4& projection) {
+    // Create line vertices
+    float lineVertices[] = {
+        start.x, start.y, start.z,
+        end.x, end.y, end.z
+    };
 
+    static GLuint lineVAO = 0, lineVBO = 0;
+    if (lineVAO == 0) {
+        glGenVertexArrays(1, &lineVAO);
+        glGenBuffers(1, &lineVBO);
+    }
 
+    glBindVertexArray(lineVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, lineVBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(lineVertices), lineVertices, GL_DYNAMIC_DRAW);
 
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+
+    // Draw the line
+    shader.use();
+    glm::mat4 model = glm::mat4(1.0f);
+    shader.setMat4("model", model);
+    shader.setMat4("view", view);
+    shader.setMat4("projection", projection);
+    shader.setVec3ID("lineColor", webColor);
+
+    glLineWidth(3.0f);
+    glDrawArrays(GL_LINES, 0, 2);
+    glLineWidth(1.0f);
+
+    glBindVertexArray(0);
+}
+
+void shootWeb(const glm::vec3& spiderManPos, const glm::vec2& mousePos, const glm::mat4& view, const glm::mat4& projection) {
+    // Unproject mouse position to world space
+    glm::vec4 viewport = glm::vec4(0, 0, SCR_WIDTH, SCR_HEIGHT);
+
+    glm::vec3 rayNear = glm::unProject(
+        glm::vec3(mousePos.x * SCR_WIDTH * 0.5f + SCR_WIDTH * 0.5f,
+            mousePos.y * SCR_HEIGHT * 0.5f + SCR_HEIGHT * 0.5f,
+            0.0f),
+        view, projection, viewport
+    );
+
+    glm::vec3 rayFar = glm::unProject(
+        glm::vec3(mousePos.x * SCR_WIDTH * 0.5f + SCR_WIDTH * 0.5f,
+            mousePos.y * SCR_HEIGHT * 0.5f + SCR_HEIGHT * 0.5f,
+            1.0f),
+        view, projection, viewport
+    );
+
+    glm::vec3 rayDir = glm::normalize(rayFar - rayNear);
+
+    // Calculate web attach point
+    glm::vec3 webAttach = spiderManPos + rayDir * WEB_SHOOT_DISTANCE;
+
+    // Create particle effect AFTER webAttach is defined
+    createWebImpactParticles(webAttach);  // ✅ MOVED HERE
+
+    // Create new web
+    Web newWeb;
+    newWeb.startPos = spiderManPos;
+    newWeb.endPos = webAttach;
+    newWeb.lifetime = 0.0f;
+    newWeb.maxLifetime = WEB_MAX_LIFETIME;
+    newWeb.isActive = true;
+
+    activeWebs.push_back(newWeb);
+
+    // Start swinging if not already
+    if (!isSwinging) {
+        isSwinging = true;
+        swingAnchor = webAttach;
+        swingLength = glm::length(webAttach - spiderManPos);
+        // Initialize velocity
+        spiderManVelocity = glm::vec3(0.0f);
+    }
+
+    std::cout << "Web shot! Attached at: " << webAttach.x << ", " << webAttach.y << ", " << webAttach.z << std::endl;
+}
+
+void updateSwingPhysics(float deltaTime, glm::vec3& spiderManPos) {
+    if (!isSwinging) return;
+
+    // Calculate direction from anchor to Spider-Man
+    glm::vec3 toSpidey = spiderManPos - swingAnchor;
+    float currentLength = glm::length(toSpidey);
+    glm::vec3 direction = glm::normalize(toSpidey);
+
+    // Apply gravity
+    spiderManVelocity.y += GRAVITY * deltaTime;
+
+    // Apply velocity
+    spiderManPos += spiderManVelocity * deltaTime;
+
+    // Constrain to swing length (pendulum constraint)
+    glm::vec3 newToSpidey = spiderManPos - swingAnchor;
+    float newLength = glm::length(newToSpidey);
+
+    if (newLength > swingLength) {
+        // Keep Spider-Man at swing length
+        glm::vec3 constrainedPos = swingAnchor + glm::normalize(newToSpidey) * swingLength;
+
+        // Calculate velocity along the constraint
+        glm::vec3 displacement = spiderManPos - constrainedPos;
+        glm::vec3 tangent = glm::normalize(glm::cross(glm::cross(direction, spiderManVelocity), direction));
+        spiderManVelocity = tangent * glm::dot(spiderManVelocity, tangent);
+
+        spiderManPos = constrainedPos;
+    }
+
+    // Apply damping (air resistance)
+    spiderManVelocity *= SWING_DAMPING;
+
+    // Player input for swing control
+    glm::vec3 tangentDir = glm::normalize(glm::cross(glm::vec3(0, 1, 0), direction));
+
+    if (glfwGetKey(glfwGetCurrentContext(), GLFW_KEY_A) == GLFW_PRESS) {
+        spiderManVelocity -= tangentDir * PLAYER_SWING_FORCE * deltaTime;
+    }
+    if (glfwGetKey(glfwGetCurrentContext(), GLFW_KEY_D) == GLFW_PRESS) {
+        spiderManVelocity += tangentDir * PLAYER_SWING_FORCE * deltaTime;
+    }
+    if (glfwGetKey(glfwGetCurrentContext(), GLFW_KEY_W) == GLFW_PRESS) {
+        // Pull toward anchor (shorten rope)
+        if (swingLength > 2.0f) {
+            swingLength -= 5.0f * deltaTime;
+        }
+    }
+    if (glfwGetKey(glfwGetCurrentContext(), GLFW_KEY_S) == GLFW_PRESS) {
+        // Let out rope (lengthen)
+        swingLength += 5.0f * deltaTime;
+    }
+}
 
 
 
@@ -442,11 +632,15 @@ int main()
     Shader postProcessBasic("assets/PostProcess.vert", "assets/PostProcess_Basic.frag");
     Shader postProcessCrosshatch("assets/PostProcess.vert", "assets/PostProcess_Crosshatch.frag");
     Shader postProcessCell("assets/PostProcess.vert", "assets/PostProcess_CellShading.frag");
+    Shader webLineShader("assets/webLine.vert", "assets/webLine.frag");
     //setting up the screen quad
     setupScreenQuad();
 
     //load model -----------------------------
     myLib::Model ourModel("assets/models/spidermanTexturedTest.fbx");
+    models.push_back(new myLib::Model("assets/models/spidermanTexturedTest.fbx"));
+    models.push_back(new myLib::Model("assets/models/spidermanTexturedTest.fbx"));
+    models.push_back(new myLib::Model("assets/models/spidermanTexturedTest.fbx"));
 
     //create the frame buffer
     sceneBuffer = new Framebuffer(SCR_WIDTH, SCR_HEIGHT);
@@ -469,7 +663,18 @@ int main()
     "assets/textures/Homer.png"
     };
 
-    cubemapTexture = loadCubemap(faces);
+    std::vector<std::string> faces2 = {
+    "assets/textures/InfinteVoid.png",
+    "assets/textures/InfinteVoid.png",
+    "assets/textures/InfinteVoid.png",
+    "assets/textures/InfinteVoid.png",
+    "assets/textures/InfinteVoid.png",
+    "assets/textures/InfinteVoid.png"
+    };
+
+    skyboxTextures.push_back(loadCubemap(faces));
+    skyboxTextures.push_back(loadCubemap(faces2));
+   // cubemapTexture = loadCubemap(faces);
 
     //it/they ceate meshes for all shapes using initial parameters
     myLib::Mesh* planeMesh = createPlaneMeshPtr(planeSubdiv);
@@ -492,6 +697,11 @@ int main()
     myLib::MeshData lightSphereMeshData = myLib::createSphere(0.2f, 16);
     myLib::Mesh lightShpereMesh(lightSphereMeshData);
     */
+
+
+
+
+
 
 
     // render loop
@@ -543,7 +753,8 @@ int main()
         skyboxShader.setMat4("projection", projection);
         glBindVertexArray(skyboxVAO);  
         glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_CUBE_MAP, cubemapTexture);  
+        //glBindTexture(GL_TEXTURE_CUBE_MAP, cubemapTexture);  
+        glBindTexture(GL_TEXTURE_CUBE_MAP, skyboxTextures[currentSkyboxIndex]);
         glDrawArrays(GL_TRIANGLES, 0, 36);
         glBindVertexArray(0);
         glDepthFunc(GL_LESS);  
@@ -749,6 +960,50 @@ int main()
         model = glm::translate(model, lightPos); //the postion of the light 
         lightCubeShader.setMat4("model", model);
        // lightSphereMesh.draw(false);
+        
+        static bool leftMouseWasPressed = false;
+        if (!ImGui::GetIO().WantCaptureMouse &&
+            glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS &&
+            !leftMouseWasPressed) {
+            shootWeb(currentModelPos, mouseWorldPos, view, projection);
+            leftMouseWasPressed = true;
+        }
+        if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_RELEASE) {
+            leftMouseWasPressed = false;
+        }
+
+        // Update swing physics
+        if (isSwinging) {
+            updateSwingPhysics(deltaTime, currentModelPos);
+        }
+
+        // Update and draw webs
+        for (size_t i = 0; i < activeWebs.size(); ) {
+            activeWebs[i].lifetime += deltaTime;
+
+            // Remove old webs
+            if (activeWebs[i].lifetime >= activeWebs[i].maxLifetime) {
+                activeWebs.erase(activeWebs.begin() + i);
+                continue;
+            }
+
+            // Update start position to follow Spider-Man
+            activeWebs[i].startPos = currentModelPos;
+
+            // Draw the web
+            float alpha = 1.0f - (activeWebs[i].lifetime / activeWebs[i].maxLifetime);
+            webColor = glm::vec3(0.9f * alpha, 0.9f * alpha, 0.9f * alpha);
+            drawWebLine(activeWebs[i].startPos, activeWebs[i].endPos, webLineShader, view, projection);
+
+            i++;
+        }
+
+        // Draw active swing web (brighter)
+        if (isSwinging) {
+            webColor = glm::vec3(1.0f, 1.0f, 1.0f);
+            drawWebLine(currentModelPos, swingAnchor, webLineShader, view, projection);
+        }
+
 
         modelShader.use();
 
@@ -821,7 +1076,8 @@ int main()
 
         model = glm::rotate(model, glm::radians(90.0f), glm::vec3(-1.0f, 0.0f, 0.0f));
         modelShader.setMat4("model", model);
-        ourModel.Draw(modelShader);
+        //ourModel.Draw(modelShader);
+        models[currentModelIndex]->Draw(modelShader);
        /* projection = glm::perspective(glm::radians(fov), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
         view = glm::lookAt(cameraPos, cameraPos + cameraFront, cameraUp);
         modelShader.setMat4("projection", projection);
@@ -1127,6 +1383,35 @@ int main()
         ImGui::Text("Press M to toggle mouse rotation");
         ImGui::Text("Press N to toggle mouse position");
 
+        ImGui::Separator();
+        ImGui::Text("Web-Slinging Controls");
+        ImGui::Text("Left Click: Shoot Web");
+        ImGui::Text("SPACE: Release Web");
+        ImGui::Text("W/S: Pull In/Let Out Rope");
+        ImGui::Text("A/D: Swing Left/Right");
+        if (isSwinging) {
+            ImGui::Text("STATUS: SWINGING!");
+            ImGui::Text("Swing Length: %.2f", swingLength);
+            ImGui::Text("Velocity: (%.2f, %.2f, %.2f)",
+                spiderManVelocity.x, spiderManVelocity.y, spiderManVelocity.z);
+        }
+        else {
+            ImGui::Text("STATUS: Free Movement");
+        }
+        ImGui::ColorEdit3("Web Color", &webColor.r);
+        ImGui::SliderFloat("Web Lifetime", &WEB_MAX_LIFETIME, 1.0f, 10.0f);
+
+        ImGui::Separator();
+        ImGui::Text("Skybox Controls");
+        const char* skyboxNames[] = { "Homer", "DomainExpansion"}; 
+        ImGui::Combo("Skybox Texture", &currentSkyboxIndex, skyboxNames, skyboxTextures.size());
+
+        ImGui::Separator();
+        ImGui::Text("Model Controls");
+        const char* modelNames[] = { "Spider-Man", "otherSpiderman", "Venom-spiderman" };
+        if (ImGui::Combo("Select Model", &currentModelIndex, modelNames, models.size())) {
+            currentModelPos = glm::vec3(0.0f, -1.0f, 0.0f);
+        }
 
         //Dynamic Mesh Regeneration
        // Regenerate meshes only when parameters change to avoid performance impact
@@ -1194,6 +1479,10 @@ int main()
     glDeleteVertexArrays(1, &quadVAO);
     glDeleteBuffers(1, &quadVBO);
 
+    for (auto model : models) {
+        delete model;
+    }
+
     // glfw: terminate, clearing all previously allocated GLFW resources.
     // ------------------------------------------------------------------
     glfwTerminate();
@@ -1256,22 +1545,24 @@ void processInput(GLFWwindow* window)
     if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)//test if the user pressed e and if they did then it sets camera postion to be the vlaue of camera postion add iteself and the 
         //value of cameraUP times camera spped to make it go up 
         cameraPos += cameraUp * cameraSpeed;
+    if (!isSwinging) //it tests if isSwinging is false and if it is then it allows the user to move the camera with wsad 
+    {
+        if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)//test if the user pressed w and if they did then it sets cameraPos to be itself + cameraspeed times camerafront
+            //to make the camera move forwad
+            cameraPos += cameraSpeed * cameraFront;
 
-    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)//test if the user pressed w and if they did then it sets cameraPos to be itself + cameraspeed times camerafront
-        //to make the camera move forwad
-        cameraPos += cameraSpeed * cameraFront;
+        if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)//test if the user pressed s and if they did then it sets cameraPos to be itself - cameraspeed times camerafront
+            //to make the camera move back
+            cameraPos -= cameraSpeed * cameraFront;
 
-    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)//test if the user pressed s and if they did then it sets cameraPos to be itself - cameraspeed times camerafront
-        //to make the camera move back
-        cameraPos -= cameraSpeed * cameraFront;
+        if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)//test if the user pressed a and if they did then it sets cameraPos to be itself - glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed
+            //to make the camera move to the side
+            cameraPos -= glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
 
-    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)//test if the user pressed a and if they did then it sets cameraPos to be itself - glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed
-        //to make the camera move to the side
-        cameraPos -= glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
-
-    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)//test if the user pressed a and if they did then it sets cameraPos to be itself + glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed
-        //to make the camera move to the side
-        cameraPos += glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
+        if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)//test if the user pressed a and if they did then it sets cameraPos to be itself + glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed
+            //to make the camera move to the side
+            cameraPos += glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
+    }
     if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_2) == GLFW_PRESS) //test if the the right mouse of mosue button 2 is pressed and if that is true
         //then it goes throgh some logic and more test to see if it will lock or unlock the mouse 
     {
@@ -1311,6 +1602,17 @@ void processInput(GLFWwindow* window)
     }
     if (glfwGetKey(window, GLFW_KEY_N) == GLFW_RELEASE) {
         nKeyWasPressed = false;
+    }
+
+    // Release web with right mouse button
+    static bool releaseKeyWasPressed = false;
+    if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS && !releaseKeyWasPressed) {
+        isSwinging = false;
+        spiderManVelocity = glm::vec3(0.0f);
+        releaseKeyWasPressed = true;
+    }
+    if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_RELEASE) {
+        releaseKeyWasPressed = false;
     }
 }
 
