@@ -1,4 +1,4 @@
-#include <stdio.h>
+﻿#include <stdio.h>
 #include <math.h>
 
 #include <ew/external/glad.h>
@@ -161,6 +161,15 @@ float colorIntensity = 1.2f;
 float pixelSize = 8.0f;
 bool colorReduction = true;
 float pixelColorLevels = 8.0f;
+
+
+//spiderMan ani
+bool modelFallowsMouse = false; //toggles the model following the mouse (rotation)
+bool modelPositionFollowsMouse = false; //toggles the model position following the mouse  ← FIXED SPELLING
+glm::vec2 mouseWorldPos = glm::vec2(0.0f, 0.0f); //stores the mouse world position
+float modelTrackingSpeed = 5.0f; //speed at which the model follows the mouse
+float modelMoveSpeed = 2.0f; //speed of the model movement
+glm::vec3 currentModelPos = glm::vec3(0.0f, -1.0f, 0.0f);
 
 
 //it creates a plane mesh with specified subdivisions
@@ -437,7 +446,7 @@ int main()
     setupScreenQuad();
 
     //load model -----------------------------
-    myLib::Model ourModel("assets/models/Spider-Man.fbx");
+    myLib::Model ourModel("assets/models/spidermanTexturedTest.fbx");
 
     //create the frame buffer
     sceneBuffer = new Framebuffer(SCR_WIDTH, SCR_HEIGHT);
@@ -744,7 +753,76 @@ int main()
         modelShader.use();
 
         // view/projection transformations
+        modelShader.use();
+
+        // view/projection transformations
         projection = glm::perspective(glm::radians(fov), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
+        view = glm::lookAt(cameraPos, cameraPos + cameraFront, cameraUp);
+        modelShader.setMat4("projection", projection);
+        modelShader.setMat4("view", view);
+
+        // Check if position following is enabled, calculate new position
+        if (modelPositionFollowsMouse) {  // ← FIXED SPELLING
+            // Unproject mouse position to world space at a fixed depth
+            glm::vec4 viewport = glm::vec4(0, 0, SCR_WIDTH, SCR_HEIGHT);
+
+            // Use a ray from the camera through the mouse position
+            glm::vec3 rayNear = glm::unProject(
+                glm::vec3(mouseWorldPos.x * SCR_WIDTH * 0.5f + SCR_WIDTH * 0.5f,
+                    mouseWorldPos.y * SCR_HEIGHT * 0.5f + SCR_HEIGHT * 0.5f,
+                    0.0f),
+                view, projection, viewport
+            );
+
+            glm::vec3 rayFar = glm::unProject(
+                glm::vec3(mouseWorldPos.x * SCR_WIDTH * 0.5f + SCR_WIDTH * 0.5f,
+                    mouseWorldPos.y * SCR_HEIGHT * 0.5f + SCR_HEIGHT * 0.5f,
+                    1.0f),
+                view, projection, viewport
+            );
+
+            // Calculate ray direction
+            glm::vec3 rayDir = glm::normalize(rayFar - rayNear);
+
+            // Intersect with a plane at y = -1 (where the model sits)
+            float t = (-1.0f - rayNear.y) / rayDir.y;
+            glm::vec3 targetPos = rayNear + rayDir * t;
+
+            // Smoothly interpolate to target position
+            currentModelPos.x = glm::mix(currentModelPos.x, targetPos.x, modelMoveSpeed * deltaTime);
+            currentModelPos.z = glm::mix(currentModelPos.z, targetPos.z, modelMoveSpeed * deltaTime);
+        }
+
+        // render the loaded model
+        model = glm::mat4(1.0f);
+        model = glm::translate(model, currentModelPos);  // ← USE PERSISTENT POSITION
+        model = glm::scale(model, glm::vec3(1.0f, 1.0f, 1.0f));
+
+        // Make model rotation follow mouse
+        if (modelFallowsMouse) {
+            // Unproject mouse position to world space
+            glm::vec4 viewport = glm::vec4(0, 0, SCR_WIDTH, SCR_HEIGHT);
+            glm::vec3 mouseWorld = glm::unProject(
+                glm::vec3(mouseWorldPos.x * SCR_WIDTH * 0.5f + SCR_WIDTH * 0.5f,
+                    mouseWorldPos.y * SCR_HEIGHT * 0.5f + SCR_HEIGHT * 0.5f,
+                    0.5f),
+                view, projection, viewport
+            );
+
+            // Calculate angle to rotate towards mouse
+            glm::vec3 direction = glm::normalize(mouseWorld - currentModelPos);  // ← USE PERSISTENT POSITION
+            float targetAngle = atan2(direction.x, direction.z);
+
+            // Apply rotation (smooth following)
+            model = glm::translate(model, glm::vec3(0.0f, 1.0f, 0.0f));
+            model = glm::rotate(model, targetAngle, glm::vec3(0.0f, 1.0f, 0.0f));
+            model = glm::translate(model, glm::vec3(0.0f, -1.0f, 0.0f));
+        }
+
+        model = glm::rotate(model, glm::radians(90.0f), glm::vec3(-1.0f, 0.0f, 0.0f));
+        modelShader.setMat4("model", model);
+        ourModel.Draw(modelShader);
+       /* projection = glm::perspective(glm::radians(fov), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
         view = glm::lookAt(cameraPos, cameraPos + cameraFront, cameraUp);
         modelShader.setMat4("projection", projection);
         modelShader.setMat4("view", view);
@@ -755,7 +833,7 @@ int main()
         model = glm::scale(model, glm::vec3(1.0f, 1.0f, 1.0f));	// it's a bit too big for our scene, so scale it down
         model = glm::rotate(model, glm::radians(float(90)), glm::vec3(-1.0f, 0.0f, 0.0f));
         modelShader.setMat4("model", model);
-        ourModel.Draw(modelShader);
+        ourModel.Draw(modelShader);*/
 
         sceneBuffer->UnBind();
 
@@ -1036,6 +1114,18 @@ int main()
                 ImGui::SliderFloat("Color Levels", &pixelColorLevels, 2.0f, 32.0f);
             }
         }
+        ImGui::Separator();
+        ImGui::Text("Model Controls");
+        ImGui::Checkbox("Model Rotation Follows Mouse", &modelFallowsMouse);
+        if (modelFallowsMouse) {
+            ImGui::SliderFloat("Rotation Speed", &modelTrackingSpeed, 0.1f, 20.0f);
+        }
+        ImGui::Checkbox("Model Position Follows Mouse", &modelPositionFollowsMouse);
+        if (modelPositionFollowsMouse) {
+            ImGui::SliderFloat("Move Speed", &modelMoveSpeed, 0.1f, 10.0f);
+        }
+        ImGui::Text("Press M to toggle mouse rotation");
+        ImGui::Text("Press N to toggle mouse position");
 
 
         //Dynamic Mesh Regeneration
@@ -1202,6 +1292,26 @@ void processInput(GLFWwindow* window)
         glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL); //Unlocks the mosue 
   
     }
+
+    static bool mKeyWasPressed = false;
+
+    if (glfwGetKey(window, GLFW_KEY_M) == GLFW_PRESS && !mKeyWasPressed) {
+        modelFallowsMouse = !modelFallowsMouse;
+        mKeyWasPressed = true;
+    }
+    if (glfwGetKey(window, GLFW_KEY_M) == GLFW_RELEASE) {
+        mKeyWasPressed = false;
+    }
+
+    static bool nKeyWasPressed = false;
+
+    if (glfwGetKey(window, GLFW_KEY_N) == GLFW_PRESS && !nKeyWasPressed) {
+        modelPositionFollowsMouse = !modelPositionFollowsMouse;
+        nKeyWasPressed = true;
+    }
+    if (glfwGetKey(window, GLFW_KEY_N) == GLFW_RELEASE) {
+        nKeyWasPressed = false;
+    }
 }
 
 // glfw: whenever the window size changed (by OS or user resize) this callback function executes
@@ -1219,6 +1329,15 @@ void mouse_callback(GLFWwindow* window, double xposIn, double yposIn)
 {
     float xpos = static_cast<float>(xposIn);
     float ypos = static_cast<float>(yposIn);
+
+    mouseWorldPos.x = (xpos / SCR_WIDTH) * 2.0f - 1.0f;
+    mouseWorldPos.y = -((ypos / SCR_HEIGHT) * 2.0f - 1.0f);
+
+   /* if (modelFallowsMouse) //tests if modelFallowsMouse is true and if it is then it returns due to the model fallowing the mouse 
+    {
+        mouseWorldPos.x = (xpos / SCR_WIDTH) * 2.0f - 1.0f;
+        mouseWorldPos.y = -((ypos / SCR_HEIGHT) * 2.0f - 1.0f);  // Flip Y
+    }*/
 
     if (!rightMousePressed) //it test if rightMousePressed is not true and if that is right then it sets lastX to xpos, lastY to ypos and
         //then returns due to the mouse being used for the menu and not moving 

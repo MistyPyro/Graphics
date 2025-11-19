@@ -7,7 +7,74 @@
 
 
 namespace myLib {
-    unsigned int TextureFromFile(const char* path, const std::string& directory, bool gamma = false);
+   // unsigned int TextureFromFile(const char* path, const std::string& directory, bool gamma = false);
+
+    unsigned int TextureFromFile(const char* path, const std::string& directory, bool gamma = false)
+    {
+        std::string filename = std::string(path);
+
+        // Extract just the filename without any directory structure
+        size_t lastSlash = filename.find_last_of("/\\");
+        if (lastSlash != std::string::npos) {
+            filename = filename.substr(lastSlash + 1);
+        }
+
+        // Try multiple possible locations
+        std::vector<std::string> possiblePaths = {
+            directory + "/" + filename,
+            directory + "/Spiderman-Textures/" + filename,
+            "assets/models/Spiderman-Textures/" + filename,
+            "/mnt/user-data/uploads/1763524792427_Spiderman-Textures/" + filename
+        };
+
+        unsigned int textureID;
+        glGenTextures(1, &textureID);
+
+        int width, height, nrComponents;
+        unsigned char* data = nullptr;
+        std::string workingPath;
+
+        // Try each possible path
+        for (const auto& testPath : possiblePaths) {
+            data = stbi_load(testPath.c_str(), &width, &height, &nrComponents, 0);
+            if (data) {
+                workingPath = testPath;
+                std::cout << "Successfully loaded texture from: " << testPath << std::endl;
+                break;
+            }
+        }
+
+        if (data)
+        {
+            GLenum format;
+            if (nrComponents == 1)
+                format = GL_RED;
+            else if (nrComponents == 3)
+                format = GL_RGB;
+            else if (nrComponents == 4)
+                format = GL_RGBA;
+
+            glBindTexture(GL_TEXTURE_2D, textureID);
+            glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
+            glGenerateMipmap(GL_TEXTURE_2D);
+
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+            stbi_image_free(data);
+        }
+        else
+        {
+            std::cout << "Texture failed to load. Tried paths:" << std::endl;
+            for (const auto& testPath : possiblePaths) {
+                std::cout << "  - " << testPath << std::endl;
+            }
+        }
+
+        return textureID;
+    }
 
     void Model::Draw(Shader& shader)
     {
@@ -45,15 +112,137 @@ namespace myLib {
         }
     }
 
+
     Mesh Model::processMesh(aiMesh* mesh, const aiScene* scene)
     {
         myLib::MeshData meshData;
+
+        for (unsigned int i = 0; i < mesh->mNumVertices; i++)
+        {
+            myLib::Vertex vertex;
+            glm::vec3 vector;
+            // process vertex positions, normals and texture coordinates
+            vector.x = mesh->mVertices[i].x;
+            vector.y = mesh->mVertices[i].y;
+            vector.z = mesh->mVertices[i].z;
+            vertex.pos = vector;
+            //normals
+            if (mesh->HasNormals())
+            {
+                vector.x = mesh->mNormals[i].x;
+                vector.y = mesh->mNormals[i].y;
+                vector.z = mesh->mNormals[i].z;
+                vertex.normal = vector;
+            }
+            // texture coordinates (UVs)
+            if (mesh->mTextureCoords[0]) // does the mesh contain texture coordinates?
+            {
+                glm::vec2 vec;
+                vec.x = mesh->mTextureCoords[0][i].x;
+                vec.y = mesh->mTextureCoords[0][i].y;
+                vertex.uv = vec;
+            }
+            else
+                vertex.uv = glm::vec2(0.0f, 0.0f);
+
+            meshData.vertices.push_back(vertex);
+        }
+
+        // now walk through each of the mesh's faces
+        for (unsigned int i = 0; i < mesh->mNumFaces; i++)
+        {
+            aiFace face = mesh->mFaces[i];
+            // retrieve all indices of the face and store them in the indices vector
+            for (unsigned int j = 0; j < face.mNumIndices; j++)
+                meshData.indices.push_back(face.mIndices[j]);
+        }
+
+        // process materials - ONLY DECLARE ONCE
+        aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
+
+        // DEBUG: Print material information
+        std::cout << "\n=== Material Debug Info ===" << std::endl;
+        std::cout << "Material Index: " << mesh->mMaterialIndex << std::endl;
+
+        // Check all possible texture types
+        aiTextureType types[] = {
+            aiTextureType_DIFFUSE,
+            aiTextureType_SPECULAR,
+            aiTextureType_AMBIENT,
+            aiTextureType_EMISSIVE,
+            aiTextureType_HEIGHT,
+            aiTextureType_NORMALS,
+            aiTextureType_SHININESS,
+            aiTextureType_OPACITY,
+            aiTextureType_DISPLACEMENT,
+            aiTextureType_LIGHTMAP,
+            aiTextureType_REFLECTION,
+            aiTextureType_BASE_COLOR,
+            aiTextureType_NORMAL_CAMERA,
+            aiTextureType_EMISSION_COLOR,
+            aiTextureType_METALNESS,
+            aiTextureType_DIFFUSE_ROUGHNESS,
+            aiTextureType_AMBIENT_OCCLUSION,
+            aiTextureType_UNKNOWN
+        };
+
+        const char* typeNames[] = {
+            "DIFFUSE", "SPECULAR", "AMBIENT", "EMISSIVE", "HEIGHT", "NORMALS",
+            "SHININESS", "OPACITY", "DISPLACEMENT", "LIGHTMAP", "REFLECTION",
+            "BASE_COLOR", "NORMAL_CAMERA", "EMISSION_COLOR", "METALNESS",
+            "DIFFUSE_ROUGHNESS", "AMBIENT_OCCLUSION", "UNKNOWN"
+        };
+
+        for (int i = 0; i < 18; i++) {
+            unsigned int count = material->GetTextureCount(types[i]);
+            if (count > 0) {
+                std::cout << typeNames[i] << ": " << count << " textures" << std::endl;
+                for (unsigned int j = 0; j < count; j++) {
+                    aiString path;
+                    material->GetTexture(types[i], j, &path);
+                    std::cout << "  - " << path.C_Str() << std::endl;
+                }
+            }
+        }
+
+        // Check for color properties
+        aiColor3D color;
+        if (material->Get(AI_MATKEY_COLOR_DIFFUSE, color) == AI_SUCCESS) {
+            std::cout << "Diffuse Color: (" << color.r << ", " << color.g << ", " << color.b << ")" << std::endl;
+        }
+        if (material->Get(AI_MATKEY_COLOR_SPECULAR, color) == AI_SUCCESS) {
+            std::cout << "Specular Color: (" << color.r << ", " << color.g << ", " << color.b << ")" << std::endl;
+        }
+        std::cout << "========================\n" << std::endl;
+
+        // Load textures
+        // 1. diffuse maps
+        std::vector<someTexture> diffuseMaps = loadMaterialTextures(material, aiTextureType_DIFFUSE, "texture_diffuse");
+        meshData.textures.insert(meshData.textures.end(), diffuseMaps.begin(), diffuseMaps.end());
+        // 2. specular maps
+        std::vector<someTexture> specularMaps = loadMaterialTextures(material, aiTextureType_SPECULAR, "texture_specular");
+        meshData.textures.insert(meshData.textures.end(), specularMaps.begin(), specularMaps.end());
+        // 3. normal maps
+        std::vector<someTexture> normalMaps = loadMaterialTextures(material, aiTextureType_HEIGHT, "texture_normal");
+        meshData.textures.insert(meshData.textures.end(), normalMaps.begin(), normalMaps.end());
+        // 4. height maps
+        std::vector<someTexture> heightMaps = loadMaterialTextures(material, aiTextureType_AMBIENT, "texture_height");
+        meshData.textures.insert(meshData.textures.end(), heightMaps.begin(), heightMaps.end());
+
+        // return a mesh object created from the extracted mesh data
+        return Mesh(meshData);
+    }
+    /*Mesh Model::processMesh(aiMesh* mesh, const aiScene* scene)
+    {
+        myLib::MeshData meshData;
+
+
 
         /*std::vector<Vertex> vertices;
         std::vector<unsigned int> indices;
         std::vector<someTexture> textures;*/
 
-        for (unsigned int i = 0; i < mesh->mNumVertices; i++)
+      /*  for (unsigned int i = 0; i < mesh->mNumVertices; i++)
         {
             myLib::Vertex vertex;
             glm::vec3 vector;
@@ -116,14 +305,17 @@ namespace myLib {
         std::vector<someTexture> heightMaps = loadMaterialTextures(material, aiTextureType_AMBIENT, "texture_height");
         meshData.textures.insert(meshData.textures.end(), heightMaps.begin(), heightMaps.end());
 
+
+
         // return a mesh object created from the extracted mesh data
         return Mesh(meshData);
-    }
+    }*/
 
     std::vector<someTexture> Model::loadMaterialTextures(aiMaterial* mat, aiTextureType type, std::string typeName)
     {
         std::vector<someTexture> textures;
         std::cout << "In loadMaterialTextures rn" << std::endl;
+        std::cout << "In loadMaterialTextures - Type: " << typeName << ", Count: " << mat->GetTextureCount(type) << std::endl;
         for (unsigned int i = 0; i < mat->GetTextureCount(type); i++)
         {
             aiString str;
@@ -151,7 +343,7 @@ namespace myLib {
         return textures;
     }
 
-    unsigned int TextureFromFile(const char* path, const std::string& directory, bool gamma)
+    /*unsigned int TextureFromFile(const char* path, const std::string& directory, bool gamma)
     {
         std::string filename = std::string(path);
         filename = directory + '/' + filename;
@@ -191,5 +383,5 @@ namespace myLib {
         }
 
         return textureID;
-    }
+    }*/
 }
