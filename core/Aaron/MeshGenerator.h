@@ -2,6 +2,16 @@
 #include "Vertex.h"
 
 namespace myLib {
+
+	struct BuildingData {
+		glm::vec3 position;
+		glm::vec3 size;  // width, height, depth
+		glm::vec3 color;
+	};
+
+	MeshData createBuilding(float width, float height, float depth,
+		int windowRows, int windowCols);
+
 	//creates shpere 
 	MeshData createSphere(float radius, int segments);
 

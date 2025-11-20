@@ -306,5 +306,89 @@ namespace myLib {
         return meshData;
     }
 
+
+    MeshData createBuilding(float width, float height, float depth,
+        int windowRows, int windowCols) {
+        MeshData meshData;
+
+        // create a box with UV coordinates mapped for windows
+        // Front face vertices
+        float halfW = width / 2.0f;
+        float halfD = depth / 2.0f;
+
+       
+        auto addFace = [&](glm::vec3 p1, glm::vec3 p2, glm::vec3 p3, glm::vec3 p4,
+            glm::vec3 normal) {
+                int startIdx = meshData.vertices.size();
+
+                Vertex v1, v2, v3, v4;
+                v1.pos = p1; v1.normal = normal; v1.uv = glm::vec2(0, 0);
+                v2.pos = p2; v2.normal = normal; v2.uv = glm::vec2(1, 0);
+                v3.pos = p3; v3.normal = normal; v3.uv = glm::vec2(1, 1);
+                v4.pos = p4; v4.normal = normal; v4.uv = glm::vec2(0, 1);
+
+                meshData.vertices.push_back(v1);
+                meshData.vertices.push_back(v2);
+                meshData.vertices.push_back(v3);
+                meshData.vertices.push_back(v4);
+
+                //the two triangles
+                meshData.indices.push_back(startIdx);
+                meshData.indices.push_back(startIdx + 1);
+                meshData.indices.push_back(startIdx + 2);
+
+                meshData.indices.push_back(startIdx);
+                meshData.indices.push_back(startIdx + 2);
+                meshData.indices.push_back(startIdx + 3);
+            };
+
+        //it is the front face
+        addFace(
+            glm::vec3(-halfW, 0, halfD),
+            glm::vec3(halfW, 0, halfD),
+            glm::vec3(halfW, height, halfD),
+            glm::vec3(-halfW, height, halfD),
+            glm::vec3(0, 0, 1)
+        );
+
+        //it is the back face
+        addFace(
+            glm::vec3(halfW, 0, -halfD),
+            glm::vec3(-halfW, 0, -halfD),
+            glm::vec3(-halfW, height, -halfD),
+            glm::vec3(halfW, height, -halfD),
+            glm::vec3(0, 0, -1)
+        );
+
+        //it is the left face
+        addFace(
+            glm::vec3(-halfW, 0, -halfD),
+            glm::vec3(-halfW, 0, halfD),
+            glm::vec3(-halfW, height, halfD),
+            glm::vec3(-halfW, height, -halfD),
+            glm::vec3(-1, 0, 0)
+        );
+
+        //it is the right face
+        addFace(
+            glm::vec3(halfW, 0, halfD),
+            glm::vec3(halfW, 0, -halfD),
+            glm::vec3(halfW, height, -halfD),
+            glm::vec3(halfW, height, halfD),
+            glm::vec3(1, 0, 0)
+        );
+
+        //it is the top face (roof)
+        addFace(
+            glm::vec3(-halfW, height, halfD),
+            glm::vec3(halfW, height, halfD),
+            glm::vec3(halfW, height, -halfD),
+            glm::vec3(-halfW, height, -halfD),
+            glm::vec3(0, 1, 0)
+        );
+
+        return meshData;
+    }
+
 }
 

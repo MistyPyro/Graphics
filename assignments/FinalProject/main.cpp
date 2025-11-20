@@ -21,12 +21,15 @@
 #include <assimp/postprocess.h>
 #include "Aaron/FrameBuffer.h"
 #include "Aaron/Model.h"
+#include "Aaron/CityGenerator.h"
+#include "Aaron/TrafficManager.h"
 
 //Forward declarations of callback functions
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 void mouse_callback(GLFWwindow* window, double xpos, double ypos);
 void scroll_callback(GLFWwindow* window, double xoffset, double yoffset);
-void processInput(GLFWwindow* window);
+//void processInput(GLFWwindow* window);
+void processInput(GLFWwindow* window, myLib::CityGenerator* city);
 
 // settings
 const unsigned int SCR_WIDTH = 800;
@@ -38,7 +41,7 @@ bool rightMousePressed = false; //sets and makes the rightMousePressed bool to b
 bool wireFrameMode = false;//makes it so wireframemdoes can be togled on and off 
 int shadingMode = 2; //changes the adding mode based on the value  0=UV, 1=Normal 2=Shading 
 
-void processInput(GLFWwindow* window);
+//void processInput(GLFWwindow* window);
 
 
 
@@ -443,8 +446,9 @@ void drawWebLine(const glm::vec3& start, const glm::vec3& end, Shader& shader, c
     glBindVertexArray(0);
 }
 
-void shootWeb(const glm::vec3& spiderManPos, const glm::vec2& mousePos, const glm::mat4& view, const glm::mat4& projection) {
-    // Unproject mouse position to world space
+void shootWeb(const glm::vec3& spiderManPos, const glm::vec2& mousePos, const glm::mat4& view,
+    const glm::mat4& projection, myLib::CityGenerator* city) {
+    //it unproject mouse position to world space
     glm::vec4 viewport = glm::vec4(0, 0, SCR_WIDTH, SCR_HEIGHT);
 
     glm::vec3 rayNear = glm::unProject(
@@ -463,13 +467,22 @@ void shootWeb(const glm::vec3& spiderManPos, const glm::vec2& mousePos, const gl
 
     glm::vec3 rayDir = glm::normalize(rayFar - rayNear);
 
-    // Calculate web attach point
-    glm::vec3 webAttach = spiderManPos + rayDir * WEB_SHOOT_DISTANCE;
+    //it trys to hit a building with raycast
+    glm::vec3 webAttach;
+    myLib::Building* hitBuilding = nullptr;
 
-    // Create particle effect AFTER webAttach is defined
-    createWebImpactParticles(webAttach);  // ✅ MOVED HERE
+    if (city->RaycastToBuilding(spiderManPos, rayDir, WEB_SHOOT_DISTANCE, webAttach, &hitBuilding)) {
+        std::cout << "Web attached to building at: " << webAttach.x << ", " << webAttach.y << ", " << webAttach.z << std::endl;
+    }
+    else {
+        //it is the fallback: attach to point in space
+        webAttach = spiderManPos + rayDir * WEB_SHOOT_DISTANCE;
+        std::cout << "Web attached to air at: " << webAttach.x << ", " << webAttach.y << ", " << webAttach.z << std::endl;
+    }
 
-    // Create new web
+    createWebImpactParticles(webAttach);
+
+    //it creates the new web
     Web newWeb;
     newWeb.startPos = spiderManPos;
     newWeb.endPos = webAttach;
@@ -479,41 +492,45 @@ void shootWeb(const glm::vec3& spiderManPos, const glm::vec2& mousePos, const gl
 
     activeWebs.push_back(newWeb);
 
-    // Start swinging if not already
+    //it starts the swinging
     if (!isSwinging) {
         isSwinging = true;
         swingAnchor = webAttach;
         swingLength = glm::length(webAttach - spiderManPos);
-        // Initialize velocity
         spiderManVelocity = glm::vec3(0.0f);
     }
-
-    std::cout << "Web shot! Attached at: " << webAttach.x << ", " << webAttach.y << ", " << webAttach.z << std::endl;
 }
 
-void updateSwingPhysics(float deltaTime, glm::vec3& spiderManPos) {
+void updateSwingPhysics(float deltaTime, glm::vec3& spiderManPos, myLib::CityGenerator* city) {
     if (!isSwinging) return;
+
+    //it store previous position for collision resolution
+    glm::vec3 previousPos = spiderManPos;
 
     // Calculate direction from anchor to Spider-Man
     glm::vec3 toSpidey = spiderManPos - swingAnchor;
     float currentLength = glm::length(toSpidey);
     glm::vec3 direction = glm::normalize(toSpidey);
 
-    // Apply gravity
+    //it applys gravity
     spiderManVelocity.y += GRAVITY * deltaTime;
 
-    // Apply velocity
+    //it applys velocity
     spiderManPos += spiderManVelocity * deltaTime;
 
-    // Constrain to swing length (pendulum constraint)
+    //it checkd collision with buildings
+    spiderManPos = city->ResolveCollision(spiderManPos, previousPos);
+
+    //it constrain to swing length 
     glm::vec3 newToSpidey = spiderManPos - swingAnchor;
     float newLength = glm::length(newToSpidey);
 
     if (newLength > swingLength) {
-        // Keep Spider-Man at swing length
         glm::vec3 constrainedPos = swingAnchor + glm::normalize(newToSpidey) * swingLength;
 
-        // Calculate velocity along the constraint
+        //it checks if constrained position would cause collision
+        constrainedPos = city->ResolveCollision(constrainedPos, spiderManPos);
+
         glm::vec3 displacement = spiderManPos - constrainedPos;
         glm::vec3 tangent = glm::normalize(glm::cross(glm::cross(direction, spiderManVelocity), direction));
         spiderManVelocity = tangent * glm::dot(spiderManVelocity, tangent);
@@ -521,10 +538,10 @@ void updateSwingPhysics(float deltaTime, glm::vec3& spiderManPos) {
         spiderManPos = constrainedPos;
     }
 
-    // Apply damping (air resistance)
+    //it applys damping
     spiderManVelocity *= SWING_DAMPING;
 
-    // Player input for swing control
+    //it is the players input for swing control
     glm::vec3 tangentDir = glm::normalize(glm::cross(glm::vec3(0, 1, 0), direction));
 
     if (glfwGetKey(glfwGetCurrentContext(), GLFW_KEY_A) == GLFW_PRESS) {
@@ -534,14 +551,24 @@ void updateSwingPhysics(float deltaTime, glm::vec3& spiderManPos) {
         spiderManVelocity += tangentDir * PLAYER_SWING_FORCE * deltaTime;
     }
     if (glfwGetKey(glfwGetCurrentContext(), GLFW_KEY_W) == GLFW_PRESS) {
-        // Pull toward anchor (shorten rope)
         if (swingLength > 2.0f) {
             swingLength -= 5.0f * deltaTime;
         }
     }
     if (glfwGetKey(glfwGetCurrentContext(), GLFW_KEY_S) == GLFW_PRESS) {
-        // Let out rope (lengthen)
         swingLength += 5.0f * deltaTime;
+    }
+
+    //it checks if Spider-Man hit the ground
+    if (spiderManPos.y <= -1.0f) {
+        spiderManPos.y = -1.0f;
+        spiderManVelocity.y = 0.0f;
+
+        //it is the logic when stop swinging if hit ground
+        if (spiderManVelocity.y < 0) {
+            isSwinging = false;
+            spiderManVelocity = glm::vec3(0.0f);
+        }
     }
 }
 
@@ -645,6 +672,15 @@ int main()
     //create the frame buffer
     sceneBuffer = new Framebuffer(SCR_WIDTH, SCR_HEIGHT);
 
+    Shader buildingShader("assets/building.vert", "assets/building.frag");
+
+    //it creates the city
+    myLib::CityGenerator* city = new myLib::CityGenerator(5, 20); // 5x5 blocks, 20 units each
+    city->Generate();
+
+    //it creates the traffic
+    myLib::TrafficManager* traffic = new myLib::TrafficManager(city);
+
 
     Shader skyboxShader("assets/SkyBox.vert", "assets/SkyBox.frag");
    // Shader ProGen("assets/Vertex.vert", "assets/Fragment.frag");
@@ -716,7 +752,7 @@ int main()
 
         // input
        // -----
-        processInput(window);
+        processInput(window, city);
 
         // render
        // ------
@@ -965,7 +1001,7 @@ int main()
         if (!ImGui::GetIO().WantCaptureMouse &&
             glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS &&
             !leftMouseWasPressed) {
-            shootWeb(currentModelPos, mouseWorldPos, view, projection);
+            shootWeb(currentModelPos, mouseWorldPos, view, projection, city);
             leftMouseWasPressed = true;
         }
         if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_RELEASE) {
@@ -974,7 +1010,7 @@ int main()
 
         // Update swing physics
         if (isSwinging) {
-            updateSwingPhysics(deltaTime, currentModelPos);
+            updateSwingPhysics(deltaTime, currentModelPos, city);
         }
 
         // Update and draw webs
@@ -1091,9 +1127,17 @@ int main()
         modelShader.setMat4("model", model);
         ourModel.Draw(modelShader);*/
 
-        sceneBuffer->UnBind();
 
-        // SECOND PASS: Apply post-processing to screen
+
+        buildingShader.use();
+        buildingShader.setVec3ID("viewPos", cameraPos);
+        city->Render(buildingShader, view, projection, currentFrame);
+        traffic->Update(deltaTime);
+        traffic->Render(buildingShader);
+
+
+        sceneBuffer->UnBind();
+ // SECOND PASS: Apply post-processing to screen
         glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
         glDisable(GL_DEPTH_TEST);
@@ -1413,6 +1457,14 @@ int main()
             currentModelPos = glm::vec3(0.0f, -1.0f, 0.0f);
         }
 
+        ImGui::Separator();
+        ImGui::Text("City Controls");
+        if (ImGui::Button("Regenerate City")) {
+            city->Generate();
+        }
+        ImGui::Text("Buildings: %d", city->GetBuildings().size());
+        ImGui::Text("Active Cars: %d");
+
         //Dynamic Mesh Regeneration
        // Regenerate meshes only when parameters change to avoid performance impact
         if (planeSubdiv != lastPlaneSubdivisions) {
@@ -1483,6 +1535,9 @@ int main()
         delete model;
     }
 
+    delete traffic;
+    delete city;
+
     // glfw: terminate, clearing all previously allocated GLFW resources.
     // ------------------------------------------------------------------
     glfwTerminate();
@@ -1501,7 +1556,7 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height)
 
 // process all input: query GLFW whether relevant keys are pressed/released this frame and react accordingly
 // ---------------------------------------------------------------------------------------------------------
-void processInput(GLFWwindow* window)
+void processInput(GLFWwindow* window, myLib::CityGenerator* city)
 {
     static bool pKeyWasPressed = false;
 
@@ -1545,9 +1600,31 @@ void processInput(GLFWwindow* window)
     if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)//test if the user pressed e and if they did then it sets camera postion to be the vlaue of camera postion add iteself and the 
         //value of cameraUP times camera spped to make it go up 
         cameraPos += cameraUp * cameraSpeed;
+   
     if (!isSwinging) //it tests if isSwinging is false and if it is then it allows the user to move the camera with wsad 
     {
-        if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)//test if the user pressed w and if they did then it sets cameraPos to be itself + cameraspeed times camerafront
+        glm::vec3 previousPos = cameraPos;
+
+        if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
+            cameraPos += cameraSpeed * cameraFront;
+            cameraPos = city->ResolveCollision(cameraPos, previousPos); //it checks the collision
+        }
+
+        if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
+            cameraPos -= cameraSpeed * cameraFront;
+            cameraPos = city->ResolveCollision(cameraPos, previousPos); 
+        }
+
+        if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
+            cameraPos -= glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
+            cameraPos = city->ResolveCollision(cameraPos, previousPos); 
+        }
+
+        if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
+            cameraPos += glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
+            cameraPos = city->ResolveCollision(cameraPos, previousPos);
+        }
+       /* if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)//test if the user pressed w and if they did then it sets cameraPos to be itself + cameraspeed times camerafront
             //to make the camera move forwad
             cameraPos += cameraSpeed * cameraFront;
 
@@ -1561,7 +1638,7 @@ void processInput(GLFWwindow* window)
 
         if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)//test if the user pressed a and if they did then it sets cameraPos to be itself + glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed
             //to make the camera move to the side
-            cameraPos += glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
+            cameraPos += glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;*/
     }
     if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_2) == GLFW_PRESS) //test if the the right mouse of mosue button 2 is pressed and if that is true
         //then it goes throgh some logic and more test to see if it will lock or unlock the mouse 
