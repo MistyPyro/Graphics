@@ -110,7 +110,8 @@ enum PostProcessMode {
     POST_SKETCH = 3,
     POST_OILPAINT = 4,
     POST_WATERCOLOR = 5,
-    POST_PIXELATION = 6
+    POST_PIXELATION = 6,
+    POST_HALFTONE = 7
 };
 int postProcessMode = POST_NONE;
 
@@ -165,6 +166,8 @@ float pixelSize = 8.0f;
 bool colorReduction = true;
 float pixelColorLevels = 8.0f;
 
+//Halftone controls
+float dotSize = 10.0f;
 
 //spiderMan ani
 bool modelFallowsMouse = false; //toggles the model following the mouse (rotation)
@@ -654,6 +657,7 @@ int main()
     Shader postProcessOilPaint("assets/PostProcess.vert", "assets/PostProcess_OilPaint.frag");
     Shader postProcessWatercolor("assets/PostProcess.vert", "assets/PostProcess_Watercolor.frag");
     Shader postProcessPixelation("assets/PostProcess.vert", "assets/PostProcess_Pixelation.frag");
+    Shader postProcessHalftone("assets/PostProcess.vert", "assets/PostProcess_Halftone.frag");
 
 
     Shader postProcessBasic("assets/PostProcess.vert", "assets/PostProcess_Basic.frag");
@@ -1193,6 +1197,11 @@ int main()
             postShader->setFloat("colorLevels", pixelColorLevels);
             postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
         }
+        else if (postProcessMode == POST_HALFTONE) {
+            postShader = &postProcessHalftone;
+            postShader->use();
+            postShader->setFloat("dotScale", dotSize);
+        }
         else {
             postShader = &postProcessBasic;
             postShader->use();
@@ -1376,8 +1385,8 @@ int main()
         ImGui::Separator();
         ImGui::Text("Post-Processing Effects");
 
-        const char* postModes[] = { "None", "Crosshatch", "Cell Shading", "Sketch", "Oil Paint", "Watercolor", "Pixelation" };
-        ImGui::Combo("Post-Process Mode", &postProcessMode, postModes, 7);
+        const char* postModes[] = { "None", "Crosshatch", "Cell Shading", "Sketch", "Oil Paint", "Watercolor", "Pixelation", "Halftone"};
+        ImGui::Combo("Post-Process Mode", &postProcessMode, postModes, 8);
 
         if (postProcessMode == POST_CROSSHATCH) {
             ImGui::SliderFloat("Hatch Density", &hatchScale, 0.1f, 25.0f);
@@ -1413,6 +1422,9 @@ int main()
             if (colorReduction) {
                 ImGui::SliderFloat("Color Levels", &pixelColorLevels, 2.0f, 32.0f);
             }
+        }
+        else if (postProcessMode == POST_HALFTONE) {
+            ImGui::SliderFloat("Dot Scale", &dotSize, 3.0f, 100.0f);
         }
         ImGui::Separator();
         ImGui::Text("Model Controls");
