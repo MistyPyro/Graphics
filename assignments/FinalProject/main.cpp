@@ -111,7 +111,17 @@ enum PostProcessMode {
     POST_OILPAINT = 4,
     POST_WATERCOLOR = 5,
     POST_PIXELATION = 6,
-    POST_HALFTONE = 7
+    POST_HALFTONE = 7,
+    POST_BLOOM = 8,
+    POST_FILMGRAIN = 9,
+    POST_MOTIONBLUR = 10,
+    POST_RADIALBLUR = 11,
+    POST_CRT = 12,
+    POST_VHS = 13,
+    POST_ASCII = 14,
+    POST_DITHERING = 15,
+    POST_EMBOSS = 16,
+    POST_SHARPEN = 17
 };
 int postProcessMode = POST_NONE;
 
@@ -165,6 +175,48 @@ float colorIntensity = 1.2f;
 float pixelSize = 8.0f;
 bool colorReduction = true;
 float pixelColorLevels = 8.0f;
+
+// Bloom controls
+float bloomThreshold = 0.7f;
+float bloomIntensity = 1.0f;
+int bloomBlurPasses = 5;
+
+// Film Grain controls
+float grainIntensity = 0.15f;
+float grainScale = 2.0f;
+
+// Motion Blur controls
+float motionBlurStrength = 0.5f;
+glm::vec2 motionBlurDirection = glm::vec2(1.0f, 0.0f);
+
+// Radial Blur controls
+float radialBlurStrength = 0.3f;
+glm::vec2 radialBlurCenter = glm::vec2(0.5f, 0.5f);
+int radialBlurSamples = 16;
+
+// CRT controls
+float crtCurvature = 2.0f;
+float scanlineIntensity = 0.3f;
+float scanlineCount = 300.0f;
+
+// VHS controls
+float vhsGlitchIntensity = 0.5f;
+float vhsColorOffset = 0.005f;
+float vhsNoiseIntensity = 0.3f;
+
+// ASCII controls
+float asciiCharSize = 8.0f;
+bool asciiUseColor = true;
+
+// Dithering controls
+float ditherScale = 1.0f;
+bool orderedDither = true;
+
+// Emboss controls
+float embossStrength = 1.0f;
+
+// Sharpen controls
+float sharpenStrength = 1.0f;
 
 //Halftone controls
 float dotSize = 10.0f;
@@ -659,6 +711,16 @@ int main()
     Shader postProcessPixelation("assets/PostProcess.vert", "assets/PostProcess_Pixelation.frag");
     Shader postProcessHalftone("assets/PostProcess.vert", "assets/PostProcess_Halftone.frag");
 
+    Shader postProcessBloom("assets/PostProcess.vert", "assets/PostProcess_Bloom.frag");
+    Shader postProcessFilmGrain("assets/PostProcess.vert", "assets/PostProcess_FilmGrain.frag");
+    Shader postProcessMotionBlur("assets/PostProcess.vert", "assets/PostProcess_MotionBlur.frag");
+    Shader postProcessRadialBlur("assets/PostProcess.vert", "assets/PostProcess_RadialBlur.frag");
+    Shader postProcessCRT("assets/PostProcess.vert", "assets/PostProcess_CRT.frag");
+    Shader postProcessVHS("assets/PostProcess.vert", "assets/PostProcess_VHS.frag");
+    Shader postProcessASCII("assets/PostProcess.vert", "assets/PostProcess_ASCII.frag");
+    Shader postProcessDithering("assets/PostProcess.vert", "assets/PostProcess_Dithering.frag");
+    Shader postProcessEmboss("assets/PostProcess.vert", "assets/PostProcess_Emboss.frag");
+    Shader postProcessSharpen("assets/PostProcess.vert", "assets/PostProcess_Sharpen.frag");
 
     Shader postProcessBasic("assets/PostProcess.vert", "assets/PostProcess_Basic.frag");
     Shader postProcessCrosshatch("assets/PostProcess.vert", "assets/PostProcess_Crosshatch.frag");
@@ -1202,6 +1264,78 @@ int main()
             postShader->use();
             postShader->setFloat("dotScale", dotSize);
         }
+        else if (postProcessMode == POST_BLOOM) {
+            postShader = &postProcessBloom;
+            postShader->use();
+            postShader->setFloat("threshold", bloomThreshold);
+            postShader->setFloat("intensity", bloomIntensity);
+            postShader->setInt("blurPasses", bloomBlurPasses);
+            postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
+        }
+        else if (postProcessMode == POST_FILMGRAIN) {
+            postShader = &postProcessFilmGrain;
+            postShader->use();
+            postShader->setFloat("time", glfwGetTime());
+            postShader->setFloat("grainIntensity", grainIntensity);
+            postShader->setFloat("grainScale", grainScale);
+        }
+        else if (postProcessMode == POST_MOTIONBLUR) {
+            postShader = &postProcessMotionBlur;
+            postShader->use();
+            postShader->setFloat("blurStrength", motionBlurStrength);
+            postShader->setVec2ID("blurDirection", motionBlurDirection);
+            postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
+        }
+        else if (postProcessMode == POST_RADIALBLUR) {
+            postShader = &postProcessRadialBlur;
+            postShader->use();
+            postShader->setFloat("blurStrength", radialBlurStrength);
+            postShader->setVec2ID("center", radialBlurCenter);
+            postShader->setInt("samples", radialBlurSamples);
+        }
+        else if (postProcessMode == POST_CRT) {
+            postShader = &postProcessCRT;
+            postShader->use();
+            postShader->setFloat("curvature", crtCurvature);
+            postShader->setFloat("scanlineIntensity", scanlineIntensity);
+            postShader->setFloat("scanlineCount", scanlineCount);
+            postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
+        }
+        else if (postProcessMode == POST_VHS) {
+            postShader = &postProcessVHS;
+            postShader->use();
+            postShader->setFloat("time", glfwGetTime());
+            postShader->setFloat("glitchIntensity", vhsGlitchIntensity);
+            postShader->setFloat("colorOffset", vhsColorOffset);
+            postShader->setFloat("noiseIntensity", vhsNoiseIntensity);
+            postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
+        }
+        else if (postProcessMode == POST_ASCII) {
+            postShader = &postProcessASCII;
+            postShader->use();
+            postShader->setFloat("charSize", asciiCharSize);
+            postShader->setBool("useColor", asciiUseColor);
+            postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
+        }
+        else if (postProcessMode == POST_DITHERING) {
+            postShader = &postProcessDithering;
+            postShader->use();
+            postShader->setFloat("ditherScale", ditherScale);
+            postShader->setBool("ordered", orderedDither);
+            postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
+        }
+        else if (postProcessMode == POST_EMBOSS) {
+            postShader = &postProcessEmboss;
+            postShader->use();
+            postShader->setFloat("strength", embossStrength);
+            postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
+        }
+        else if (postProcessMode == POST_SHARPEN) {
+            postShader = &postProcessSharpen;
+            postShader->use();
+            postShader->setFloat("strength", sharpenStrength);
+            postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
+        }
         else {
             postShader = &postProcessBasic;
             postShader->use();
@@ -1246,73 +1380,114 @@ int main()
 
         //create a window called settings 
         ImGui::Begin("Settings"); //adds the setting to the top/start
-        ImGui::Text("Lighting Controls"); //adds the text light controls 
-        ImGui::DragFloat3("Light Position", &lightPos.x, 0.1f); //adds a 3 drag float and sets it to be a referance to the lights postion
-        //so that if they user drags them then it chaged the postion of the light 
-        ImGui::ColorEdit3("Light Color", &lightColor.r); //adds a color edit 3 so and sets it to be a referance to the lightColors so that 
-        //when the user changes the values the cubes/lights color changes too that color 
-        ImGui::SliderFloat("Ambient K", &ambientK, 0.0f, 1.0f); //add a slider float and sets it to be a referance to the ambientK and it also clamps
-        //it to 0 and 1 and it lets the user control the ambient values of the light 
-        ImGui::SliderFloat("DiffuseK", &diffuseK, 0.0f, 1.0f);//add a slider float and sets it to be a referance to the diffuseK and it also clamps
-        //it to 0 and 1 and it lets the user control the diffuse values of the light 
-        ImGui::SliderFloat("SpecularK", &specularK, 0.0f, 1.0f);//add a slider float and sets it to be a referance to the specualrK and it also clamps
-        //it to 0 and 1 and it lets the user control the specular values of the light 
-        ImGui::SliderFloat("Shininess", &shininess, 2.0f, 1024.0f);//add a slider float and sets it to be a referance to the shininess and it also clamps
-        //it to 2 and 1024 and it lets the user control the shininess values of the light 
-        ImGui::Text("Press B to toggle on and off Blinn-Phong"); //it adds text that tells the user that if the press b it toggles blinn-phong
-        ImGui::Text("Right click to move camera"); //adds text that tells the users to right click if they want to move their camera 
+       // ImGui::Text("Lighting Controls"); //adds the text light controls 
+        if (ImGui::CollapsingHeader("Lighting Controls", ImGuiTreeNodeFlags_DefaultOpen)) {
+            ImGui::DragFloat3("Light Position", &lightPos.x, 0.1f); //adds a 3 drag float and sets it to be a referance to the lights postion
+            //so that if they user drags them then it chaged the postion of the light 
+            ImGui::ColorEdit3("Light Color", &lightColor.r); //adds a color edit 3 so and sets it to be a referance to the lightColors so that 
+            //when the user changes the values the cubes/lights color changes too that color 
+            ImGui::SliderFloat("Ambient K", &ambientK, 0.0f, 1.0f); //add a slider float and sets it to be a referance to the ambientK and it also clamps
+            //it to 0 and 1 and it lets the user control the ambient values of the light 
+            ImGui::SliderFloat("DiffuseK", &diffuseK, 0.0f, 1.0f);//add a slider float and sets it to be a referance to the diffuseK and it also clamps
+            //it to 0 and 1 and it lets the user control the diffuse values of the light 
+            ImGui::SliderFloat("SpecularK", &specularK, 0.0f, 1.0f);//add a slider float and sets it to be a referance to the specualrK and it also clamps
+            //it to 0 and 1 and it lets the user control the specular values of the light 
+            ImGui::SliderFloat("Shininess", &shininess, 2.0f, 1024.0f);//add a slider float and sets it to be a referance to the shininess and it also clamps
+            //it to 2 and 1024 and it lets the user control the shininess values of the light 
+            ImGui::Text("Press B to toggle on and off Blinn-Phong"); //it adds text that tells the user that if the press b it toggles blinn-phong
+        }
+        if (ImGui::CollapsingHeader("Camera Controls")) {
+            ImGui::BulletText("Right click to move camera");
+            ImGui::BulletText("WASD: Move camera");
+            ImGui::BulletText("Q/E: Move up/down");
+            ImGui::BulletText("Shift: Speed boost");
+            ImGui::BulletText("P: Toggle perspective/orthographic");
+        }
+      //  ImGui::Text("Right click to move camera"); //adds text that tells the users to right click if they want to move their camera 
        
         ImGui::Separator();//adds a space
-        ImGui::Text("Shapes Contols"); //adds text to the IMGui for shap contols 
-       
-       // Assimp::Importer importer;
+        //ImGui::Text("Shapes Contols"); //adds text to the IMGui for shap contols 
+        if (ImGui::CollapsingHeader("Shape Controls")) {
+            // Assimp::Importer importer;
 
-        //keeping track of the values changing
-        static int lastPlaneSubdivisions = planeSubdiv;
-        static int lastSphereSegments = sphereSeg;
-        static float lastSphereRadius = sphereRadius;
-        static int lastCylinderSegments = cylinderSeg;
-        static float lastCylinderHeight = cylinderHeight;
-        static float lastCylinderRadius = cylinderRaduis;
-        static float lastTorusMainRadius = torusMainRaduis;
-        static float lastTorusRadius = torusRadius;
-        static int lastTorusMainSegments = torusMainSeg;
-        static int lastTorusSegments = torusSeg;
+             //keeping track of the values changing
+            static int lastPlaneSubdivisions = planeSubdiv;
+            static int lastSphereSegments = sphereSeg;
+            static float lastSphereRadius = sphereRadius;
+            static int lastCylinderSegments = cylinderSeg;
+            static float lastCylinderHeight = cylinderHeight;
+            static float lastCylinderRadius = cylinderRaduis;
+            static float lastTorusMainRadius = torusMainRaduis;
+            static float lastTorusRadius = torusRadius;
+            static int lastTorusMainSegments = torusMainSeg;
+            static int lastTorusSegments = torusSeg;
 
-        
-        ImGui::SliderInt("Plane subdivsions", &planeSubdiv, 1, 50);//add a slider int and sets it to be a referance to the planeSubdiv and it also clamps
-        //it to 1 and 50 it lets the user control the Plane subdivsions
-        ImGui::SliderInt("Sphere Segments", &sphereSeg, 3, 64);//add a slider int and sets it to be a referance to the sphereSeg and it also clamps
-        //it to 3 and 64 it lets the user control the Sphere Segments
-        ImGui::SliderFloat("Sphere radius", &sphereRadius, 0.1f, 2.0f);//add a slider float and sets it to be a referance to the sphereRadius and it also clamps
-        //it to 0.1 and 2 it lets the user control the Sphere radius
-        ImGui::SliderInt("cylinder segments", &cylinderSeg, 3, 64);//add a slider int and sets it to be a referance to the cylinderSeg and it also clamps
-        //it to 3 and 64 it lets the user control the cylinder segments
-        ImGui::SliderFloat("cylinder height", &cylinderHeight, 0.1f, 3.0f);//add a slider float and sets it to be a referance to the cylinderHeight and it also clamps
-        //it to 0.1 and 3 it lets the user control the cylinder height
-        ImGui::SliderFloat("cylider radius", &cylinderRaduis, 0.1f, 1.0f);//add a slider float and sets it to be a referance to the cylinderRaduis and it also clamps
-        //it to 0.1 and 1 it lets the user control the cylider radius
-        ImGui::SliderFloat("Torus Main Radius", &torusMainRaduis, 0.5f, 2.0f);//add a slider float and sets it to be a referance to the torusMainRaduis and it also clamps
-        //it to 0.5 and 2 it lets the user control the Torus Main Radius
-        ImGui::SliderFloat("Torus Radius", &torusRadius, 0.1f, 0.5f);//add a slider float and sets it to be a referance to the torusRadius and it also clamps
-        //it to 0.1 and 0.5 it lets the user control the Torus Radius
-        ImGui::SliderInt("Torus Main Segement", &torusMainSeg, 3, 64);//add a slider int and sets it to be a referance to the torusMainSeg and it also clamps
-        //it to 3 and 64 it lets the user control the Torus Main Segement
-        ImGui::SliderInt("Torus Segments", &torusSeg, 3, 32);//add a slider int and sets it to be a referance to the torusSeg and it also clamps
-        //it to 3 and 32 it lets the user control the Torus Segments
 
-        //tests and if the users clicks the wireframe box and sets it to use wireframe if it is checked and to be normal if it is not checked 
-        if (ImGui::Checkbox("Wireframe Mode", &wireFrameMode))
-        {
-            if (wireFrameMode)
-                glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); //only draws the edges 
-            else
-                glPolygonMode(GL_FRONT_AND_BACK, GL_FILL); //draws the filled in polygones 
+            ImGui::SliderInt("Plane subdivsions", &planeSubdiv, 1, 50);//add a slider int and sets it to be a referance to the planeSubdiv and it also clamps
+            //it to 1 and 50 it lets the user control the Plane subdivsions
+            ImGui::SliderInt("Sphere Segments", &sphereSeg, 3, 64);//add a slider int and sets it to be a referance to the sphereSeg and it also clamps
+            //it to 3 and 64 it lets the user control the Sphere Segments
+            ImGui::SliderFloat("Sphere radius", &sphereRadius, 0.1f, 2.0f);//add a slider float and sets it to be a referance to the sphereRadius and it also clamps
+            //it to 0.1 and 2 it lets the user control the Sphere radius
+            ImGui::SliderInt("cylinder segments", &cylinderSeg, 3, 64);//add a slider int and sets it to be a referance to the cylinderSeg and it also clamps
+            //it to 3 and 64 it lets the user control the cylinder segments
+            ImGui::SliderFloat("cylinder height", &cylinderHeight, 0.1f, 3.0f);//add a slider float and sets it to be a referance to the cylinderHeight and it also clamps
+            //it to 0.1 and 3 it lets the user control the cylinder height
+            ImGui::SliderFloat("cylider radius", &cylinderRaduis, 0.1f, 1.0f);//add a slider float and sets it to be a referance to the cylinderRaduis and it also clamps
+            //it to 0.1 and 1 it lets the user control the cylider radius
+            ImGui::SliderFloat("Torus Main Radius", &torusMainRaduis, 0.5f, 2.0f);//add a slider float and sets it to be a referance to the torusMainRaduis and it also clamps
+            //it to 0.5 and 2 it lets the user control the Torus Main Radius
+            ImGui::SliderFloat("Torus Radius", &torusRadius, 0.1f, 0.5f);//add a slider float and sets it to be a referance to the torusRadius and it also clamps
+            //it to 0.1 and 0.5 it lets the user control the Torus Radius
+            ImGui::SliderInt("Torus Main Segement", &torusMainSeg, 3, 64);//add a slider int and sets it to be a referance to the torusMainSeg and it also clamps
+            //it to 3 and 64 it lets the user control the Torus Main Segement
+            ImGui::SliderInt("Torus Segments", &torusSeg, 3, 32);//add a slider int and sets it to be a referance to the torusSeg and it also clamps
+            //it to 3 and 32 it lets the user control the Torus Segments
+
+            //tests and if the users clicks the wireframe box and sets it to use wireframe if it is checked and to be normal if it is not checked 
+            if (ImGui::Checkbox("Wireframe Mode", &wireFrameMode))
+            {
+                if (wireFrameMode)
+                    glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); //only draws the edges 
+                else
+                    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL); //draws the filled in polygones 
+            }
+            ImGui::Checkbox("Render As Points", &renderAsPoints); //is a check box that if checked it renders everything as points 
+            const char* shadingModes[] = { "UV Mode", "Normal Mode", "Shaded Mode" };  //it is a dropdown menu for shading mode selection that lets the user change the shadign mode
+            ImGui::Combo("Shading Mode", &shadingMode, shadingModes, 3);
+
+            //Dynamic Mesh Regeneration
+      // Regenerate meshes only when parameters change to avoid performance impact
+            if (planeSubdiv != lastPlaneSubdivisions) {
+                delete planeMesh; //it fress up the old mesh 
+                planeMesh = createPlaneMeshPtr(planeSubdiv); //it creates the new mesh with the new values 
+                lastPlaneSubdivisions = planeSubdiv;
+            }
+
+            if (sphereSeg != lastSphereSegments || sphereRadius != lastSphereRadius) {
+                delete sphereMesh;//it fress up the old mesh 
+                sphereMesh = createSphereMeshPtr(sphereRadius, sphereSeg); //it creates the new mesh with the new values 
+                lastSphereSegments = sphereSeg;
+                lastSphereRadius = sphereRadius;
+            }
+
+            if (cylinderSeg != lastCylinderSegments || cylinderHeight != lastCylinderHeight || cylinderRaduis != lastCylinderRadius) {
+                delete cylinderMesh;//it fress up the old mesh 
+                cylinderMesh = createCylinderMeshPtr(cylinderHeight, cylinderRaduis, cylinderSeg);//it creates the new mesh with the new values 
+                lastCylinderSegments = cylinderSeg;
+                lastCylinderHeight = cylinderHeight;
+                lastCylinderRadius = cylinderRaduis;
+            }
+
+            if (torusMainRaduis != lastTorusMainRadius || torusRadius != lastTorusRadius || torusMainSeg != lastTorusMainSegments || torusSeg != lastTorusSegments) {
+                delete torusMesh;//it fress up the old mesh 
+                torusMesh = createTorusMeshPtr(torusMainRaduis, torusRadius, torusMainSeg, torusSeg);//it creates the new mesh with the new values 
+                lastTorusMainRadius = torusMainRaduis;
+                lastTorusRadius = torusRadius;
+                lastTorusMainSegments = torusMainSeg;
+                lastTorusSegments = torusSeg;
+            }
         }
-        ImGui::Checkbox("Render As Points", &renderAsPoints); //is a check box that if checked it renders everything as points 
-        const char* shadingModes[] = { "UV Mode", "Normal Mode", "Shaded Mode" };  //it is a dropdown menu for shading mode selection that lets the user change the shadign mode
-        ImGui::Combo("Shading Mode", &shadingMode, shadingModes, 3);
-
         /*/ImGui::Separator();
         ImGui::Text("Crosshatching Controls");
         ImGui::Checkbox("Enable Crosshatching", &useCrosshatch);
@@ -1354,160 +1529,183 @@ int main()
             }
         }*/
         ImGui::Separator();
-        ImGui::Text("Render Mode");
+       // ImGui::Text("Render Mode");
+        if (ImGui::CollapsingHeader("Render Mode")) {
+            const char* renderModes[] = { "Normal", "X-Ray", "Dissolve", "Hologram" };
+            ImGui::Combo("Render Mode", &renderMode, renderModes, 4);
 
-        const char* renderModes[] = { "Normal", "X-Ray", "Dissolve", "Hologram" };
-        ImGui::Combo("Render Mode", &renderMode, renderModes, 4);
+            if (renderMode == RENDER_XRAY) {
+                ImGui::ColorEdit3("X-Ray Color", &xrayColor.r);
+                ImGui::SliderFloat("Rim Power", &rimPower, 1.0f, 10.0f);
+                ImGui::SliderFloat("Transparency", &xrayTransparency, 0.0f, 1.0f);
+                ImGui::SliderFloat("Rim Intensity", &rimIntensity, 0.0f, 3.0f);
+                ImGui::SliderFloat("Inner Glow", &innerGlow, 0.0f, 1.0f);
+            }
+            else if (renderMode == RENDER_DISSOLVE) {
+                ImGui::SliderFloat("Dissolve Amount", &dissolveAmount, 0.0f, 1.0f);
+                ImGui::SliderFloat("Edge Width", &dissolveEdgeWidth, 0.01f, 0.3f);
+                ImGui::ColorEdit3("Edge Color", &dissolveEdgeColor.r);
+                ImGui::SliderFloat("Noise Scale", &dissolveNoiseScale, 1.0f, 10.0f);
+            }
+            else if (renderMode == RENDER_HOLOGRAM) {
+                ImGui::ColorEdit3("Holo Color", &holoColor.r);
+                ImGui::SliderFloat("Scan Frequency", &scanLineFrequency, 5.0f, 50.0f);
+                ImGui::SliderFloat("Scan Speed", &scanLineSpeed, 0.5f, 5.0f);
+                ImGui::SliderFloat("Glitch Intensity", &glitchIntensity, 0.0f, 1.0f);
+                ImGui::SliderFloat("Holo Rim Power", &holoRimPower, 1.0f, 5.0f);
+                ImGui::SliderFloat("Holo Transparency", &holoTransparency, 0.0f, 1.0f);
+                ImGui::SliderFloat("Flicker Speed", &flickerSpeed, 1.0f, 10.0f);
+            }
 
-        if (renderMode == RENDER_XRAY) {
-            ImGui::ColorEdit3("X-Ray Color", &xrayColor.r);
-            ImGui::SliderFloat("Rim Power", &rimPower, 1.0f, 10.0f);
-            ImGui::SliderFloat("Transparency", &xrayTransparency, 0.0f, 1.0f);
-            ImGui::SliderFloat("Rim Intensity", &rimIntensity, 0.0f, 3.0f);
-            ImGui::SliderFloat("Inner Glow", &innerGlow, 0.0f, 1.0f);
-        }
-        else if (renderMode == RENDER_DISSOLVE) {
-            ImGui::SliderFloat("Dissolve Amount", &dissolveAmount, 0.0f, 1.0f);
-            ImGui::SliderFloat("Edge Width", &dissolveEdgeWidth, 0.01f, 0.3f);
-            ImGui::ColorEdit3("Edge Color", &dissolveEdgeColor.r);
-            ImGui::SliderFloat("Noise Scale", &dissolveNoiseScale, 1.0f, 10.0f);
-        }
-        else if (renderMode == RENDER_HOLOGRAM) {
-            ImGui::ColorEdit3("Holo Color", &holoColor.r);
-            ImGui::SliderFloat("Scan Frequency", &scanLineFrequency, 5.0f, 50.0f);
-            ImGui::SliderFloat("Scan Speed", &scanLineSpeed, 0.5f, 5.0f);
-            ImGui::SliderFloat("Glitch Intensity", &glitchIntensity, 0.0f, 1.0f);
-            ImGui::SliderFloat("Holo Rim Power", &holoRimPower, 1.0f, 5.0f);
-            ImGui::SliderFloat("Holo Transparency", &holoTransparency, 0.0f, 1.0f);
-            ImGui::SliderFloat("Flicker Speed", &flickerSpeed, 1.0f, 10.0f);
-        }
 
+        }
         ImGui::Separator();
-        ImGui::Text("Post-Processing Effects");
+      //  ImGui::Text("Post-Processing Effects");
+        if (ImGui::CollapsingHeader("Post-Processing Effects")) {
+            const char* postModes[] = { "None", "Crosshatch", "Cell Shading", "Sketch", "Oil Paint", "Watercolor", "Pixelation", "Halftone", "Bloom", "Film Grain",
+        "Motion Blur", "Radial Blur", "CRT", "VHS", "ASCII Art", "Dithering", "Emboss", "Sharpen" };
+            ImGui::Combo("Post-Process Mode", &postProcessMode, postModes, 18);
 
-        const char* postModes[] = { "None", "Crosshatch", "Cell Shading", "Sketch", "Oil Paint", "Watercolor", "Pixelation", "Halftone"};
-        ImGui::Combo("Post-Process Mode", &postProcessMode, postModes, 8);
-
-        if (postProcessMode == POST_CROSSHATCH) {
-            ImGui::SliderFloat("Hatch Density", &hatchScale, 0.1f, 25.0f);
-            ImGui::SliderFloat("Hatch Rotation", &hatchRoation, 0.0f, 100.0f);
-        }
-        else if (postProcessMode == POST_CELLSHADING) {
-            ImGui::SliderInt("Color Bands", &cellLevels, 2, 8);
-            ImGui::SliderFloat("Threshold", &celThreshold, 0.0f, 0.5f);
-            ImGui::Checkbox("Enable Outlines", &useOutline);
-            if (useOutline) {
-                ImGui::SliderFloat("Outline Thickness", &outlineThinkness, 0.05f, 0.7f);
+            if (postProcessMode == POST_CROSSHATCH) {
+                ImGui::SliderFloat("Hatch Density", &hatchScale, 0.1f, 25.0f);
+                ImGui::SliderFloat("Hatch Rotation", &hatchRoation, 0.0f, 100.0f);
+            }
+            else if (postProcessMode == POST_CELLSHADING) {
+                ImGui::SliderInt("Color Bands", &cellLevels, 2, 8);
+                ImGui::SliderFloat("Threshold", &celThreshold, 0.0f, 0.5f);
+                ImGui::Checkbox("Enable Outlines", &useOutline);
+                if (useOutline) {
+                    ImGui::SliderFloat("Outline Thickness", &outlineThinkness, 0.05f, 0.7f);
+                }
+            }
+            else if (postProcessMode == POST_SKETCH) {
+                ImGui::SliderFloat("Sketch Density", &sketchDensity, 1.0f, 20.0f);
+                ImGui::SliderFloat("Sketch Intensity", &sketchIntensity, 0.1f, 2.0f);
+                ImGui::SliderFloat("Paper Texture", &paperTexture, 0.0f, 1.0f);
+            }
+            else if (postProcessMode == POST_OILPAINT) {
+                ImGui::SliderInt("Brush Radius", &brushRadius, 1, 8);
+                ImGui::SliderFloat("Color Levels", &oilColorLevels, 2.0f, 16.0f);
+                ImGui::SliderFloat("Edge Strength", &oilEdgeStrength, 0.0f, 1.0f);
+            }
+            else if (postProcessMode == POST_WATERCOLOR) {
+                ImGui::SliderFloat("Bleed Amount", &bleedAmount, 0.0f, 2.0f);
+                ImGui::SliderFloat("Edge Darkening", &edgeDarkening, 0.0f, 1.0f);
+                ImGui::SliderFloat("Paper Grain", &paperGrain, 0.0f, 0.5f);
+                ImGui::SliderFloat("Color Intensity", &colorIntensity, 0.5f, 2.0f);
+            }
+            else if (postProcessMode == POST_PIXELATION) {
+                ImGui::SliderFloat("Pixel Size", &pixelSize, 2.0f, 32.0f);
+                ImGui::Checkbox("Color Reduction", &colorReduction);
+                if (colorReduction) {
+                    ImGui::SliderFloat("Color Levels", &pixelColorLevels, 2.0f, 32.0f);
+                }
+            }
+            else if (postProcessMode == POST_HALFTONE) {
+                ImGui::SliderFloat("Dot Scale", &dotSize, 3.0f, 100.0f);
+            }
+            else if (postProcessMode == POST_BLOOM) {
+                ImGui::SliderFloat("Threshold", &bloomThreshold, 0.0f, 1.0f);
+                ImGui::SliderFloat("Intensity", &bloomIntensity, 0.0f, 3.0f);
+                ImGui::SliderInt("Blur Passes", &bloomBlurPasses, 1, 10);
+            }
+            else if (postProcessMode == POST_FILMGRAIN) {
+                ImGui::SliderFloat("Grain Intensity", &grainIntensity, 0.0f, 1.0f);
+                ImGui::SliderFloat("Grain Scale", &grainScale, 0.5f, 5.0f);
+            }
+            else if (postProcessMode == POST_MOTIONBLUR) {
+                ImGui::SliderFloat("Blur Strength", &motionBlurStrength, 0.0f, 1.0f);
+                ImGui::SliderFloat2("Blur Direction", &motionBlurDirection.x, -1.0f, 1.0f);
+            }
+            else if (postProcessMode == POST_RADIALBLUR) {
+                ImGui::SliderFloat("Blur Strength", &radialBlurStrength, 0.0f, 1.0f);
+                ImGui::SliderFloat2("Center", &radialBlurCenter.x, 0.0f, 1.0f);
+                ImGui::SliderInt("Samples", &radialBlurSamples, 4, 32);
+            }
+            else if (postProcessMode == POST_CRT) {
+                ImGui::SliderFloat("Curvature", &crtCurvature, 0.0f, 5.0f);
+                ImGui::SliderFloat("Scanline Intensity", &scanlineIntensity, 0.0f, 1.0f);
+                ImGui::SliderFloat("Scanline Count", &scanlineCount, 100.0f, 1000.0f);
+            }
+            else if (postProcessMode == POST_VHS) {
+                ImGui::SliderFloat("Glitch Intensity", &vhsGlitchIntensity, 0.0f, 1.0f);
+                ImGui::SliderFloat("Color Offset", &vhsColorOffset, 0.0f, 0.02f);
+                ImGui::SliderFloat("Noise Intensity", &vhsNoiseIntensity, 0.0f, 1.0f);
+            }
+            else if (postProcessMode == POST_ASCII) {
+                ImGui::SliderFloat("Character Size", &asciiCharSize, 4.0f, 16.0f);
+                ImGui::Checkbox("Use Color", &asciiUseColor);
+            }
+            else if (postProcessMode == POST_DITHERING) {
+                ImGui::SliderFloat("Dither Scale", &ditherScale, 0.5f, 3.0f);
+                ImGui::Checkbox("Ordered Dither", &orderedDither);
+            }
+            else if (postProcessMode == POST_EMBOSS) {
+                ImGui::SliderFloat("Emboss Strength", &embossStrength, 0.0f, 3.0f);
+            }
+            else if (postProcessMode == POST_SHARPEN) {
+                ImGui::SliderFloat("Sharpen Strength", &sharpenStrength, 0.0f, 3.0f);
             }
         }
-        else if (postProcessMode == POST_SKETCH) {
-            ImGui::SliderFloat("Sketch Density", &sketchDensity, 1.0f, 20.0f);
-            ImGui::SliderFloat("Sketch Intensity", &sketchIntensity, 0.1f, 2.0f);
-            ImGui::SliderFloat("Paper Texture", &paperTexture, 0.0f, 1.0f);
-        }
-        else if (postProcessMode == POST_OILPAINT) {
-            ImGui::SliderInt("Brush Radius", &brushRadius, 1, 8);
-            ImGui::SliderFloat("Color Levels", &oilColorLevels, 2.0f, 16.0f);
-            ImGui::SliderFloat("Edge Strength", &oilEdgeStrength, 0.0f, 1.0f);
-        }
-        else if (postProcessMode == POST_WATERCOLOR) {
-            ImGui::SliderFloat("Bleed Amount", &bleedAmount, 0.0f, 2.0f);
-            ImGui::SliderFloat("Edge Darkening", &edgeDarkening, 0.0f, 1.0f);
-            ImGui::SliderFloat("Paper Grain", &paperGrain, 0.0f, 0.5f);
-            ImGui::SliderFloat("Color Intensity", &colorIntensity, 0.5f, 2.0f);
-        }
-        else if (postProcessMode == POST_PIXELATION) {
-            ImGui::SliderFloat("Pixel Size", &pixelSize, 2.0f, 32.0f);
-            ImGui::Checkbox("Color Reduction", &colorReduction);
-            if (colorReduction) {
-                ImGui::SliderFloat("Color Levels", &pixelColorLevels, 2.0f, 32.0f);
+
+        ImGui::Separator();
+      //  ImGui::Text("Model Controls");
+        if (ImGui::CollapsingHeader("Model Controls")) {
+            ImGui::Checkbox("Model Rotation Follows Mouse", &modelFallowsMouse);
+            if (modelFallowsMouse) {
+                ImGui::SliderFloat("Rotation Speed", &modelTrackingSpeed, 0.1f, 20.0f);
             }
-        }
-        else if (postProcessMode == POST_HALFTONE) {
-            ImGui::SliderFloat("Dot Scale", &dotSize, 3.0f, 100.0f);
-        }
-        ImGui::Separator();
-        ImGui::Text("Model Controls");
-        ImGui::Checkbox("Model Rotation Follows Mouse", &modelFallowsMouse);
-        if (modelFallowsMouse) {
-            ImGui::SliderFloat("Rotation Speed", &modelTrackingSpeed, 0.1f, 20.0f);
-        }
-        ImGui::Checkbox("Model Position Follows Mouse", &modelPositionFollowsMouse);
-        if (modelPositionFollowsMouse) {
-            ImGui::SliderFloat("Move Speed", &modelMoveSpeed, 0.1f, 10.0f);
-        }
-        ImGui::Text("Press M to toggle mouse rotation");
-        ImGui::Text("Press N to toggle mouse position");
-
-        ImGui::Separator();
-        ImGui::Text("Web-Slinging Controls");
-        ImGui::Text("Left Click: Shoot Web");
-        ImGui::Text("SPACE: Release Web");
-        ImGui::Text("W/S: Pull In/Let Out Rope");
-        ImGui::Text("A/D: Swing Left/Right");
-        if (isSwinging) {
-            ImGui::Text("STATUS: SWINGING!");
-            ImGui::Text("Swing Length: %.2f", swingLength);
-            ImGui::Text("Velocity: (%.2f, %.2f, %.2f)",
-                spiderManVelocity.x, spiderManVelocity.y, spiderManVelocity.z);
-        }
-        else {
-            ImGui::Text("STATUS: Free Movement");
-        }
-        ImGui::ColorEdit3("Web Color", &webColor.r);
-        ImGui::SliderFloat("Web Lifetime", &WEB_MAX_LIFETIME, 1.0f, 10.0f);
-
-        ImGui::Separator();
-        ImGui::Text("Skybox Controls");
-        const char* skyboxNames[] = { "Homer", "DomainExpansion"}; 
-        ImGui::Combo("Skybox Texture", &currentSkyboxIndex, skyboxNames, skyboxTextures.size());
-
-        ImGui::Separator();
-        ImGui::Text("Model Controls");
-        const char* modelNames[] = { "Spider-Man", "otherSpiderman", "Venom-spiderman" };
-        if (ImGui::Combo("Select Model", &currentModelIndex, modelNames, models.size())) {
-            currentModelPos = glm::vec3(0.0f, -1.0f, 0.0f);
+            ImGui::Checkbox("Model Position Follows Mouse", &modelPositionFollowsMouse);
+            if (modelPositionFollowsMouse) {
+                ImGui::SliderFloat("Move Speed", &modelMoveSpeed, 0.1f, 10.0f);
+            }
+            ImGui::Text("Press M to toggle mouse rotation");
+            ImGui::Text("Press N to toggle mouse position");
         }
 
         ImGui::Separator();
-        ImGui::Text("City Controls");
-        if (ImGui::Button("Regenerate City")) {
-            city->Generate();
-        }
-        ImGui::Text("Buildings: %d", city->GetBuildings().size());
-        ImGui::Text("Active Cars: %d");
+        if (ImGui::CollapsingHeader("Web-Slinging System")) {
+            ImGui::Text("Web-Slinging Controls");
+            ImGui::Text("Left Click: Shoot Web");
+            ImGui::Text("SPACE: Release Web");
+            ImGui::Text("W/S: Pull In/Let Out Rope");
+            ImGui::Text("A/D: Swing Left/Right");
+            if (isSwinging) {
+                ImGui::Text("STATUS: SWINGING!");
+                ImGui::Text("Swing Length: %.2f", swingLength);
+                ImGui::Text("Velocity: (%.2f, %.2f, %.2f)",
+                    spiderManVelocity.x, spiderManVelocity.y, spiderManVelocity.z);
+            }
+            else {
+                ImGui::Text("STATUS: Free Movement");
+            }
+            ImGui::ColorEdit3("Web Color", &webColor.r);
+            ImGui::SliderFloat("Web Lifetime", &WEB_MAX_LIFETIME, 1.0f, 10.0f);
 
-        //Dynamic Mesh Regeneration
-       // Regenerate meshes only when parameters change to avoid performance impact
-        if (planeSubdiv != lastPlaneSubdivisions) {
-            delete planeMesh; //it fress up the old mesh 
-            planeMesh = createPlaneMeshPtr(planeSubdiv); //it creates the new mesh with the new values 
-            lastPlaneSubdivisions = planeSubdiv;
+            ImGui::Separator();
+        }
+        if (ImGui::CollapsingHeader("Environment")) {
+            ImGui::Text("Skybox Controls");
+            const char* skyboxNames[] = { "Homer", "DomainExpansion" };
+            ImGui::Combo("Skybox Texture", &currentSkyboxIndex, skyboxNames, skyboxTextures.size());
+
+            ImGui::Separator();
+            ImGui::Text("Model Controls");
+            const char* modelNames[] = { "Spider-Man", "otherSpiderman", "Venom-spiderman" };
+            if (ImGui::Combo("Select Model", &currentModelIndex, modelNames, models.size())) {
+                currentModelPos = glm::vec3(0.0f, -1.0f, 0.0f);
+            }
+
+            ImGui::Separator();
+            ImGui::Text("City Controls");
+            if (ImGui::Button("Regenerate City")) {
+                city->Generate();
+            }
+            ImGui::Text("Buildings: %d", city->GetBuildings().size());
+            ImGui::Text("Active Cars: %d");
         }
 
-        if (sphereSeg != lastSphereSegments || sphereRadius != lastSphereRadius) {
-            delete sphereMesh;//it fress up the old mesh 
-            sphereMesh = createSphereMeshPtr(sphereRadius, sphereSeg); //it creates the new mesh with the new values 
-            lastSphereSegments = sphereSeg;
-            lastSphereRadius = sphereRadius;
-        }
-
-        if (cylinderSeg != lastCylinderSegments || cylinderHeight != lastCylinderHeight || cylinderRaduis != lastCylinderRadius) {
-            delete cylinderMesh;//it fress up the old mesh 
-            cylinderMesh = createCylinderMeshPtr(cylinderHeight, cylinderRaduis, cylinderSeg);//it creates the new mesh with the new values 
-            lastCylinderSegments = cylinderSeg;
-            lastCylinderHeight = cylinderHeight;
-            lastCylinderRadius = cylinderRaduis;
-        }
-
-        if (torusMainRaduis != lastTorusMainRadius || torusRadius != lastTorusRadius || torusMainSeg != lastTorusMainSegments || torusSeg != lastTorusSegments) {
-            delete torusMesh;//it fress up the old mesh 
-            torusMesh = createTorusMeshPtr(torusMainRaduis, torusRadius, torusMainSeg, torusSeg);//it creates the new mesh with the new values 
-            lastTorusMainRadius = torusMainRaduis;
-            lastTorusRadius = torusRadius;
-            lastTorusMainSegments = torusMainSeg;
-            lastTorusSegments = torusSeg;
-        }
+       
         
         ImGui::End(); //is the end of the menu 
 
