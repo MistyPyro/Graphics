@@ -45,14 +45,20 @@ void main()
     
     vec2 uv = TexCoords;
 
-    vec2 cellUv = fract(uv * (800 * 600) / dotScale);
+    float lightness = dot(SOMETHING, ambient + diffuse + specular);
 
-    vec3 color = vec3(diffuseK, uv);
-    float brightness = (color.x + color.y + color.z) / 3.0;
+    vec2 coord = uv * dotScale;
+    vec2 cell = fract(coord) - 0.5;
 
-    float alpha = smoothstep(ambientK, ambientK + 0.1, brightness * ambientK);
+    float dist = length(cell);
 
-    vec3 result = vec3(alpha);
-    FragColor = vec4(result, 1.0);
+    float radius = (1.0 - lightness) * 0.5;
+
+    float mask = step(dist, radius);
+
+    vec3 finalColor = SOMETHING * mask;
+
+    FragColor = vec4(finalColor, 1.0);
+
 
 }
