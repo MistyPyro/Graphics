@@ -310,6 +310,10 @@ myLib::Mesh* createTorusMeshPtr(float mainRadius, float radius, int mainSegment,
     return new myLib::Mesh(data);
 }
 
+myLib::Mesh* createFloorMeshPtr(float size, int subdivisions) {
+    myLib::MeshData data = myLib::createPlane(size, size, subdivisions);
+    return new myLib::Mesh(data);
+}
 
 //the sky box cube map
 unsigned int loadCubemap(std::vector<std::string> faces)
@@ -318,9 +322,11 @@ unsigned int loadCubemap(std::vector<std::string> faces)
     glGenTextures(1, &textureID);
     glBindTexture(GL_TEXTURE_CUBE_MAP, textureID);
 
+
     int width, height, nrChannels;
     for (unsigned int i = 0; i < faces.size(); i++)
     {
+
         unsigned char* data = stbi_load(faces[i].c_str(), &width, &height, &nrChannels, 0);
         if (data)
         {
@@ -757,25 +763,26 @@ int main()
     setupSkybox(skyboxVAO, skyboxVBO);
 
     std::vector<std::string> faces = {
-   "assets/textures/Homer.png",
-    "assets/textures/Homer.png",
-    "assets/textures/Homer.png",
-    "assets/textures/Homer.png",
-    "assets/textures/Homer.png",
-    "assets/textures/Homer.png"
+   "assets/SkyBox/px.png",  //right
+    "assets/SkyBox/nx.png", //left
+    "assets/SkyBox/py.png", //top
+    "assets/SkyBox/ny.png", //bottom
+    "assets/SkyBox/pz.png", //front
+    "assets/SkyBox/nz.png" //back
     };
 
     std::vector<std::string> faces2 = {
-    "assets/textures/InfinteVoid.png",
-    "assets/textures/InfinteVoid.png",
-    "assets/textures/InfinteVoid.png",
-    "assets/textures/InfinteVoid.png",
-    "assets/textures/InfinteVoid.png",
-    "assets/textures/InfinteVoid.png"
+    "assets/SkyBox/NightBox/px.png",  //right
+    "assets/SkyBox/NightBox/nx.png", //left
+    "assets/SkyBox/NightBox/py.png", //top
+    "assets/SkyBox/NightBox/ny.png", //bottom
+    "assets/SkyBox/NightBox/pz.png", //front
+    "assets/SkyBox/NightBox/nz.png" //back
     };
-
     skyboxTextures.push_back(loadCubemap(faces));
     skyboxTextures.push_back(loadCubemap(faces2));
+   
+   
    // cubemapTexture = loadCubemap(faces);
 
     //it/they ceate meshes for all shapes using initial parameters
@@ -786,6 +793,7 @@ int main()
     //it/they create a smll sphere for light visualization 
     myLib::MeshData lightSphereMeshData = myLib::createSphere(0.2f, 16);
     myLib::Mesh lightShpereMesh(lightSphereMeshData);
+    myLib::Mesh* floorMesh = createFloorMeshPtr(200.0f, 50);
 
    /* myLib::MeshData planeMeshData = myLib::createPlane(2.0f, 2.0f, 10);
     myLib::Mesh planeMesh(planeMeshData);
@@ -1020,6 +1028,17 @@ int main()
         activeShader->setMat3("normalMatrix", normalMatrix);
         planeMesh->draw(renderAsPoints);
 
+        // Draw floor
+        model = glm::mat4(1.0f);
+        model = glm::translate(model, glm::vec3(0.0f, -0.55f, 0.0f)); // At ground level
+        // No rotation needed - plane is already horizontal
+        activeShader->setMat4("model", model);
+        if (renderAsPoints) {
+            glPointSize(5.0f);
+        }
+        normalMatrix = glm::mat3(glm::transpose(glm::inverse(model)));
+        activeShader->setMat3("normalMatrix", normalMatrix);
+        floorMesh->draw(renderAsPoints);
 
         // Draw sphere
         model = glm::mat4(1.0f);
@@ -1062,7 +1081,9 @@ int main()
         model = glm::translate(model, lightPos); //the postion of the light 
         lightCubeShader.setMat4("model", model);
        // lightSphereMesh.draw(false);
-        
+    
+
+
         static bool leftMouseWasPressed = false;
         if (!ImGui::GetIO().WantCaptureMouse &&
             glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS &&
@@ -1119,7 +1140,7 @@ int main()
         modelShader.setMat4("view", view);
 
         // Check if position following is enabled, calculate new position
-        if (modelPositionFollowsMouse) {  // ← FIXED SPELLING
+        if (modelPositionFollowsMouse) { 
             // Unproject mouse position to world space at a fixed depth
             glm::vec4 viewport = glm::vec4(0, 0, SCR_WIDTH, SCR_HEIGHT);
 
@@ -1152,7 +1173,7 @@ int main()
 
         // render the loaded model
         model = glm::mat4(1.0f);
-        model = glm::translate(model, currentModelPos);  // ← USE PERSISTENT POSITION
+        model = glm::translate(model, currentModelPos);
         model = glm::scale(model, glm::vec3(1.0f, 1.0f, 1.0f));
 
         // Make model rotation follow mouse
@@ -1213,7 +1234,6 @@ int main()
 
 
         sceneBuffer->UnBind();
- // SECOND PASS: Apply post-processing to screen
         glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
         glDisable(GL_DEPTH_TEST);
@@ -1740,6 +1760,7 @@ int main()
    // glDeleteVertexArrays(1, &lightCubeVAO);
    // glDeleteBuffers(1, &VBO);
     //the deltle the meshes to free up the memory 
+    delete floorMesh;
     delete planeMesh;
     delete sphereMesh;
     delete cylinderMesh;
