@@ -1178,6 +1178,16 @@ int main()
 
         model = glm::rotate(model, glm::radians(90.0f), glm::vec3(-1.0f, 0.0f, 0.0f));
         modelShader.setMat4("model", model);
+
+        modelShader.setBool("blinn", blinn);
+        modelShader.setFloat("ambientStrength", ambientK);
+        modelShader.setFloat("diffuseStrength", diffuseK);
+        modelShader.setFloat("specularStrength", specularK);
+        modelShader.setFloat("shininess", shininess);
+        modelShader.setVec3ID("lightColor", lightColor);
+        modelShader.setVec3ID("lightPos", lightPos);
+        modelShader.setVec3ID("viewPos", cameraPos);
+
         //ourModel.Draw(modelShader);
         models[currentModelIndex]->Draw(modelShader);
        /* projection = glm::perspective(glm::radians(fov), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
@@ -1263,6 +1273,7 @@ int main()
             postShader = &postProcessHalftone;
             postShader->use();
             postShader->setFloat("dotScale", dotSize);
+            postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
         }
         else if (postProcessMode == POST_BLOOM) {
             postShader = &postProcessBloom;
