@@ -121,7 +121,8 @@ enum PostProcessMode {
     POST_ASCII = 14,
     POST_DITHERING = 15,
     POST_EMBOSS = 16,
-    POST_SHARPEN = 17
+    POST_SHARPEN = 17,
+    POST_COMBINED = 18
 };
 int postProcessMode = POST_NONE;
 
@@ -220,6 +221,18 @@ float sharpenStrength = 1.0f;
 
 //Halftone controls
 float dotSize = 10.0f;
+
+//Combined Post-Poreccess
+bool useCombinedEffect = true;
+float cellShadingWeight = 0.4f;
+float crosshatchWeight = 0.3f;
+float halftoneWeight = 0.3f;
+
+bool combUseCellShading = true;
+bool combUseCrosshatch = true;
+bool combUseHalftone = true;
+
+float dotScale = 0.1f;
 
 //spiderMan ani
 bool modelFallowsMouse = false; //toggles the model following the mouse (rotation)
@@ -732,6 +745,8 @@ int main()
     Shader postProcessCrosshatch("assets/PostProcess.vert", "assets/PostProcess_Crosshatch.frag");
     Shader postProcessCell("assets/PostProcess.vert", "assets/PostProcess_CellShading.frag");
     Shader webLineShader("assets/webLine.vert", "assets/webLine.frag");
+
+    Shader postProcessCombined("assets/PostProcess.vert", "assets/PostProcess_Combined.frag");
     //setting up the screen quad
     setupScreenQuad();
 
@@ -1367,6 +1382,41 @@ int main()
             postShader->setFloat("strength", sharpenStrength);
             postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
         }
+        else if (postProcessMode == POST_COMBINED) {
+            postShader = &postProcessCombined;
+            postShader->use();
+
+            // Set texture uniforms
+            postShader->setInt("screenTexture", 0);
+            postShader->setInt("depthTexture", 1);
+            postShader->setVec2("resolution",
+                static_cast<float>(SCR_WIDTH),
+                static_cast<float>(SCR_HEIGHT));
+
+            // Effect toggles
+            postShader->setBool("useCellShading", combUseCellShading);
+            postShader->setBool("useCrosshatch", combUseCrosshatch);
+            postShader->setBool("useHalftone", combUseHalftone);
+
+            // Blend weights
+            postShader->setFloat("cellShadingWeight", cellShadingWeight);
+            postShader->setFloat("crosshatchWeight", crosshatchWeight);
+            postShader->setFloat("halftoneWeight", halftoneWeight);
+
+            // Cell Shading parameters
+            postShader->setInt("celLevels", cellLevels);
+            postShader->setFloat("celThreshold", celThreshold);
+            postShader->setBool("useOutline", useOutline);
+            postShader->setFloat("outlineThickness", outlineThinkness);
+
+            // Crosshatch parameters
+            postShader->setFloat("hatchScale", hatchScale);
+            postShader->setFloat("hatchRotation", hatchRoation);
+
+            // Halftone parameters
+            postShader->setFloat("dotScale", dotScale);
+        }
+
         else {
             postShader = &postProcessBasic;
             postShader->use();
@@ -1594,8 +1644,8 @@ int main()
       //  ImGui::Text("Post-Processing Effects");
         if (ImGui::CollapsingHeader("Post-Processing Effects")) {
             const char* postModes[] = { "None", "Crosshatch", "Cell Shading", "Sketch", "Oil Paint", "Watercolor", "Pixelation", "Halftone", "Bloom", "Film Grain",
-        "Motion Blur", "Radial Blur", "CRT", "VHS", "ASCII Art", "Dithering", "Emboss", "Sharpen" };
-            ImGui::Combo("Post-Process Mode", &postProcessMode, postModes, 18);
+        "Motion Blur", "Radial Blur", "CRT", "VHS", "ASCII Art", "Dithering", "Emboss", "Sharpen", "Combined" };
+            ImGui::Combo("Post-Process Mode", &postProcessMode, postModes, 19);
 
             if (postProcessMode == POST_CROSSHATCH) {
                 ImGui::SliderFloat("Hatch Density", &hatchScale, 0.1f, 25.0f);
@@ -1677,6 +1727,93 @@ int main()
             else if (postProcessMode == POST_SHARPEN) {
                 ImGui::SliderFloat("Sharpen Strength", &sharpenStrength, 0.0f, 3.0f);
             }
+            else if (postProcessMode == POST_COMBINED) {
+                ImGui::Text("Combined Effects");
+                ImGui::Separator();
+
+                // Master toggles
+                ImGui::Text("Enable Effects:");
+                ImGui::Checkbox("Cell Shading##comb", &combUseCellShading);
+                ImGui::Checkbox("Crosshatch##comb", &combUseCrosshatch);
+                ImGui::Checkbox("Halftone##comb", &combUseHalftone);
+                ImGui::Separator();
+
+                // Blend weights
+                ImGui::Text("Blend Weights:");
+                ImGui::SliderFloat("Cell Weight", &cellShadingWeight, 0.0f, 1.0f);
+                ImGui::SliderFloat("Cross Weight", &crosshatchWeight, 0.0f, 1.0f);
+                ImGui::SliderFloat("Half Weight", &halftoneWeight, 0.0f, 1.0f);
+
+                // Normalize button
+                if (ImGui::Button("Normalize Weights")) {
+                    float total = cellShadingWeight + crosshatchWeight + halftoneWeight;
+                    if (total > 0.0f) {
+                        cellShadingWeight /= total;
+                        crosshatchWeight /= total;
+                        halftoneWeight /= total;
+                    }
+                }
+                ImGui::Separator();
+
+                // Cell Shading controls (reuse existing variables)
+                if (combUseCellShading) {
+                    ImGui::Text("Cell Shading:");
+                    ImGui::SliderInt("Cel Levels##comb", &cellLevels, 2, 10);
+                    ImGui::SliderFloat("Cel Threshold##comb", &celThreshold, 0.0f, 0.5f);
+                    ImGui::Checkbox("Use Outline##comb", &useOutline);
+                    if (useOutline) {
+                        ImGui::SliderFloat("Outline Thickness##comb", &outlineThinkness, 0.01f, 1.0f);
+                    }
+                }
+
+                // Crosshatch controls (reuse existing variables)
+                if (combUseCrosshatch) {
+                    ImGui::Separator();
+                    ImGui::Text("Crosshatch:");
+                    ImGui::SliderFloat("Hatch Scale##comb", &hatchScale, 0.1f, 5.0f);
+                    ImGui::SliderFloat("Hatch Rotation##comb", &hatchRoation, -180.0f, 180.0f);
+                }
+
+                // Halftone controls
+                if (combUseHalftone) {
+                    ImGui::Separator();
+                    ImGui::Text("Halftone:");
+                    ImGui::SliderFloat("Dot Scale##comb", &dotScale, 0.01f, 1.0f);
+                }
+
+                // Preset buttons
+                ImGui::Separator();
+                ImGui::Text("Presets:");
+                if (ImGui::Button("Comic Book")) {
+                    combUseCellShading = true;
+                    combUseCrosshatch = true;
+                    combUseHalftone = false;
+                    cellShadingWeight = 0.6f;
+                    crosshatchWeight = 0.4f;
+                    halftoneWeight = 0.0f;
+                    useOutline = true;
+                    outlineThinkness = 0.3f;
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Newspaper")) {
+                    combUseCellShading = false;
+                    combUseCrosshatch = true;
+                    combUseHalftone = true;
+                    cellShadingWeight = 0.0f;
+                    crosshatchWeight = 0.5f;
+                    halftoneWeight = 0.5f;
+                    dotScale = 0.15f;
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("All Effects")) {
+                    combUseCellShading = true;
+                    combUseCrosshatch = true;
+                    combUseHalftone = true;
+                    cellShadingWeight = 0.33f;
+                    crosshatchWeight = 0.33f;
+                    halftoneWeight = 0.34f;
+                }
+            }
         }
 
         ImGui::Separator();
@@ -1735,6 +1872,7 @@ int main()
             ImGui::Text("Buildings: %d", city->GetBuildings().size());
             ImGui::Text("Active Cars: %d");
         }
+
 
        
         
