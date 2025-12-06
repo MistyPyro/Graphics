@@ -34,6 +34,22 @@ namespace myLib {
             directory + "/Moon-Textures/" + filename,
             "assets/models/Moon-Textures/" + filename,
             "/mnt/user-data/uploads/1763524792427_Moon-Textures/" + filename,
+            directory + "/BlackSpiderMan-Textures/" + filename,
+            "assets/models/BlackSpiderMan-Textures/" + filename,
+            "/mnt/user-data/uploads/1763524792427_BlackSpiderMan-Textures/" + filename,
+            directory + "/IronSpider-Textures/" + filename,
+            "assets/models/IronSpider-Textures/" + filename,
+            "/mnt/user-data/uploads/1763524792427_IronSpider-Textures/" + filename,
+            directory + "/ManSpider-Textures/" + filename,
+            "assets/models/ManSpider-Textures/" + filename,
+            "/mnt/user-data/uploads/1763524792427_ManSpider-Textures/" + filename,
+            directory + "/SpiderMech-Textures/" + filename,
+            "assets/models/SpiderMech-Textures/" + filename,
+            "/mnt/user-data/uploads/1763524792427_SpiderMech-Textures/" + filename,
+            directory + "/SpokyJeff-Textures/" + filename,
+            "assets/models/SpokyJeff-Textures/" + filename,
+            "/mnt/user-data/uploads/1763524792427_SpokyJeff-Textures/" + filename,
+
 
         };
         unsigned int textureID;

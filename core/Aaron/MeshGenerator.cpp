@@ -8,7 +8,7 @@ namespace myLib {
 
     //it creates a flat plane mesh centerd at the origin with the width of total width along the x and the heigth of the total depth along the z
     //and the subdivisions being the number of divisions per side
-    MeshData createPlane(float width, float height, int subdivisions) 
+    MeshData createPlane(float width, float height, int subdivisions)
     {
         MeshData meshData;
         int rows = subdivisions + 1; //the number of vertex rows 
@@ -37,7 +37,7 @@ namespace myLib {
                 meshData.vertices.push_back(vertex);
             }
         }
-    
+
         //it loops to generate the indices to from trigangles with two per quad 
         for (int row = 0; row < subdivisions; row++)
         {
@@ -226,7 +226,7 @@ namespace myLib {
             Vertex v1, v2;
             v1.pos = glm::vec3(radius * cos(theta), -height / 2.0f, radius * sin(theta));
             v2.pos = glm::vec3(radius * cos(theta2), -height / 2.0f, radius * sin(theta2));
-             //it crates the normals for the bottom cap 
+            //it crates the normals for the bottom cap 
             v1.normal = glm::vec3(0.0f, -1.0f, 0.0f);
             v2.normal = glm::vec3(0.0f, -1.0f, 0.0f);
             //it makes the UV cordinates in a circular pattern 
@@ -241,7 +241,7 @@ namespace myLib {
             meshData.indices.push_back(idx1 + 1);
             meshData.indices.push_back(idx1);
         }
-        
+
         return meshData;
     }
     //it creates the torus mesh centerd at the origin with the mainRadius is the distance from center to tube center (major radius)
@@ -316,7 +316,7 @@ namespace myLib {
         float halfW = width / 2.0f;
         float halfD = depth / 2.0f;
 
-       
+
         auto addFace = [&](glm::vec3 p1, glm::vec3 p2, glm::vec3 p3, glm::vec3 p4,
             glm::vec3 normal) {
                 int startIdx = meshData.vertices.size();
@@ -386,6 +386,60 @@ namespace myLib {
             glm::vec3(-halfW, height, -halfD),
             glm::vec3(0, 1, 0)
         );
+
+        return meshData;
+    }
+
+    //it creates a cube mesh
+    MeshData createCube(float size) {
+        MeshData meshData;
+        float s = size / 2.0f;
+
+        //it defines the 8 vertices of the cube
+        glm::vec3 vertices[8] = {
+            glm::vec3(-s, -s, -s), //it is 0: left-bottom-back
+            glm::vec3(s, -s, -s), //it is 1: right-bottom-back
+            glm::vec3(s,  s, -s), //it is 2: right-top-back
+            glm::vec3(-s,  s, -s), //it is 3: left-top-back
+            glm::vec3(-s, -s,  s), //it is 4: left-bottom-front
+            glm::vec3(s, -s,  s), //it is 5: right-bottom-front
+            glm::vec3(s,  s,  s), //it is 6: right-top-front
+            glm::vec3(-s,  s,  s)  //it is 7: left-top-front
+        };
+
+        //it defines the 6 faces (each face has 2 triangles = 6 vertices)
+        int indices[36] = {
+            //it is back face
+            0, 1, 2,  2, 3, 0,
+            //it is front face
+            4, 6, 5,  6, 4, 7,
+            //it is left face
+            4, 0, 3,  3, 7, 4,
+            //it is right face
+            1, 5, 6,  6, 2, 1,
+            //it is bottom face
+            4, 5, 1,  1, 0, 4,
+            //it is top face
+            3, 2, 6,  6, 7, 3
+        };
+
+        //it creates vertices with normals
+        for (int i = 0; i < 36; i++) {
+            Vertex vertex;
+            vertex.pos = vertices[indices[i]]; //it uses 'pos' not 'Position'
+
+            //it calculates normals based on which face
+            if (i < 6) vertex.normal = glm::vec3(0, 0, -1);       //it is back
+            else if (i < 12) vertex.normal = glm::vec3(0, 0, 1);  //it is front
+            else if (i < 18) vertex.normal = glm::vec3(-1, 0, 0); //it is left
+            else if (i < 24) vertex.normal = glm::vec3(1, 0, 0);  //it is right
+            else if (i < 30) vertex.normal = glm::vec3(0, -1, 0); //it is bottom
+            else vertex.normal = glm::vec3(0, 1, 0);               //it is top
+
+            vertex.uv = glm::vec2(0.0f, 0.0f); //it uses 'uv' not 'TexCoord'
+
+            meshData.vertices.push_back(vertex);
+        }
 
         return meshData;
     }

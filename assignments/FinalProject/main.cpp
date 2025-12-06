@@ -87,6 +87,11 @@ float outlineThinkness = 0.2f; //it is the thickness of the outlines
 //it is the framebuffer for post processing 
 Framebuffer* sceneBuffer = nullptr;
 
+//it is the mini-map framebuffer
+Framebuffer* minimapBuffer = nullptr;
+bool showMinimap = true;
+float minimapZoom = 50.0f;
+
 //it is the post processing mode enum
 enum PostProcessMode {
     POST_NONE = 0,
@@ -232,6 +237,15 @@ bool combLayerVHS = false;
 
 //they are the traffic controls
 bool showTraffic = true; //it toggles traffic visibility
+
+//they are the performance metrics variables
+float fps = 0.0f;
+int frameCount = 0;
+float fpsTimer = 0.0f;
+float minFPS = 999.0f;
+float maxFPS = 0.0f;
+float avgFPS = 0.0f;
+bool showPerformanceWindow = true;
 
 //they are the Spider-Man animation controls
 bool modelFallowsMouse = false; //it toggles the model following the mouse (rotation)
@@ -711,8 +725,17 @@ int main()
     models.push_back(new myLib::Model("assets/models/Robot.fbx"));
     models.push_back(new myLib::Model("assets/models/MOONN.fbx"));
 
+    models.push_back(new myLib::Model("assets/models/BlackSpiderMan.fbx"));
+    models.push_back(new myLib::Model("assets/models/IronSpidermans.fbx"));
+    models.push_back(new myLib::Model("assets/models/ManSpider.fbx"));
+    models.push_back(new myLib::Model("assets/models/ScaryJeffy.fbx"));
+    models.push_back(new myLib::Model("assets/models/SpiderBot.fbx"));
+
     //it creates the frame buffer
     sceneBuffer = new Framebuffer(SCR_WIDTH, SCR_HEIGHT);
+
+    //it creates the mini-map framebuffer
+    minimapBuffer = new Framebuffer(300, 300);
 
     Shader buildingShader("assets/building.vert", "assets/building.frag");
 
@@ -763,8 +786,68 @@ int main()
         deltaTime = currentFrame - lastFrame;
         lastFrame = currentFrame;
 
+        //it calculates FPS
+        frameCount++;
+        fpsTimer += deltaTime;
+        if (fpsTimer >= 1.0f) {
+            fps = frameCount / fpsTimer;
+            if (fps < minFPS) minFPS = fps;
+            if (fps > maxFPS) maxFPS = fps;
+            avgFPS = avgFPS * 0.95f + fps * 0.05f;
+            frameCount = 0;
+            fpsTimer = 0.0f;
+        }
+
         //it processes input
         processInput(window, city);
+
+        //=================================================================
+        //it renders the mini-map first
+        //=================================================================
+        if (showMinimap) {
+            minimapBuffer->Bind();
+            glClearColor(0.1f, 0.1f, 0.15f, 1.0f);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+            glm::mat4 minimapProjection = glm::ortho(
+                -minimapZoom, minimapZoom,
+                -minimapZoom, minimapZoom,
+                0.1f, 500.0f
+            );
+
+            glm::mat4 minimapView = glm::lookAt(
+                glm::vec3(cameraPos.x, 150.0f, cameraPos.z),
+                glm::vec3(cameraPos.x, 0.0f, cameraPos.z),
+                glm::vec3(0.0f, 0.0f, -1.0f)
+            );
+
+            buildingShader.use();
+            buildingShader.setVec3ID("viewPos", glm::vec3(cameraPos.x, 150.0f, cameraPos.z));
+            buildingShader.setMat4("view", minimapView);
+            buildingShader.setMat4("projection", minimapProjection);
+            city->Render(buildingShader, minimapView, minimapProjection, currentFrame);
+
+            modelShader.use();
+            modelShader.setMat4("projection", minimapProjection);
+            modelShader.setMat4("view", minimapView);
+
+            glm::mat4 spiderIndicator = glm::mat4(1.0f);
+            spiderIndicator = glm::translate(spiderIndicator, currentModelPos);
+            spiderIndicator = glm::scale(spiderIndicator, glm::vec3(2.0f, 10.0f, 2.0f));
+            modelShader.setMat4("model", spiderIndicator);
+            modelShader.setVec3ID("viewPos", glm::vec3(cameraPos.x, 150.0f, cameraPos.z));
+            modelShader.setVec3ID("lightPos", lightPos);
+            modelShader.setVec3ID("lightColor", glm::vec3(1.0f, 0.0f, 0.0f));
+
+            static myLib::Mesh* indicatorMesh = nullptr;
+            if (indicatorMesh == nullptr) {
+                myLib::MeshData cubeData = myLib::createCube(1.0f);
+                indicatorMesh = new myLib::Mesh(cubeData);
+            }
+            indicatorMesh->draw(false);
+
+            minimapBuffer->UnBind();
+        }
 
         //it begins rendering to the framebuffer
         sceneBuffer->Bind();
@@ -1627,7 +1710,7 @@ int main()
 
             ImGui::Separator();
             ImGui::Text("Model Controls");
-            const char* modelNames[] = { "Spider-Man", "Jeff", "Spider-Bot", "MOON" };
+            const char* modelNames[] = { "Spider-Man", "Jeff", "Spider-Bot", "MOON", "BlackSpiderman", "IronSpider", "ManSpider", "SpiderMech", "SpokyJeff"};
             if (ImGui::Combo("Select Model", &currentModelIndex, modelNames, models.size())) {
                 currentModelPos = glm::vec3(0.0f, -1.0f, 0.0f);
             }
@@ -1660,8 +1743,98 @@ int main()
                 ImGui::Text("Animating...");
             }
 
-            ImGui::Text("Press T to toggle traffic");
+           // ImGui::Text("Press T to toggle traffic");
         }
+        ImGui::Separator();
+
+        if (ImGui::CollapsingHeader("Mini-Map Controls")) {
+            ImGui::Checkbox("Show Mini-Map", &showMinimap);
+
+            if (showMinimap) {
+                ImGui::SliderFloat("Zoom Level", &minimapZoom, 20.0f, 200.0f);
+                ImGui::Text("Controls:");
+                ImGui::BulletText("Red marker = Spider-Man");
+                ImGui::BulletText("Gray blocks = Buildings");
+                ImGui::BulletText("TAB: Toggle on/off");
+
+                ImGui::Separator();
+                ImGui::Text("Mini-Map View:");
+
+                ImGui::Image(
+                    (void*)(intptr_t)minimapBuffer->GetColorTexture(),
+                    ImVec2(250, 250),
+                    ImVec2(0, 1),
+                    ImVec2(1, 0)
+                );
+            }
+        }
+
+        ImGui::Separator();
+
+        if (ImGui::CollapsingHeader("Performance Metrics")) {
+            ImGui::Text("=== Frame Statistics ===");
+            ImGui::Separator();
+
+            if (fps >= 60.0f) {
+                ImGui::TextColored(ImVec4(0.0f, 1.0f, 0.0f, 1.0f), "FPS: %.1f", fps);
+            }
+            else if (fps >= 30.0f) {
+                ImGui::TextColored(ImVec4(1.0f, 1.0f, 0.0f, 1.0f), "FPS: %.1f", fps);
+            }
+            else {
+                ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "FPS: %.1f", fps);
+            }
+
+            ImGui::Text("Frame Time: %.2f ms", deltaTime * 1000.0f);
+            ImGui::Text("Min FPS: %.1f", minFPS);
+            ImGui::Text("Max FPS: %.1f", maxFPS);
+            ImGui::Text("Avg FPS: %.1f", avgFPS);
+
+            ImGui::Separator();
+            ImGui::Text("=== Scene Statistics ===");
+            ImGui::Separator();
+
+            ImGui::Text("Active Webs: %d", (int)activeWebs.size());
+            ImGui::Text("Buildings: %d", (int)city->GetBuildings().size());
+            ImGui::Text("Models Loaded: %d", (int)models.size());
+
+            ImGui::Separator();
+            ImGui::Text("=== Camera Info ===");
+            ImGui::Separator();
+
+            ImGui::Text("Position: (%.1f, %.1f, %.1f)", cameraPos.x, cameraPos.y, cameraPos.z);
+            ImGui::Text("Front: (%.2f, %.2f, %.2f)", cameraFront.x, cameraFront.y, cameraFront.z);
+            ImGui::Text("FOV: %.1f", fov);
+            ImGui::Text("Yaw: %.1f  Pitch: %.1f", yaw, pitch);
+
+            ImGui::Separator();
+            ImGui::Text("=== Spider-Man Status ===");
+            ImGui::Separator();
+
+            ImGui::Text("Model Position: (%.1f, %.1f, %.1f)",
+                currentModelPos.x, currentModelPos.y, currentModelPos.z);
+
+            if (isSwinging) {
+                ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.0f, 1.0f), "STATUS: SWINGING!");
+                ImGui::Text("Swing Length: %.2f m", swingLength);
+                float speed = glm::length(spiderManVelocity);
+                ImGui::Text("Velocity: %.2f m/s", speed);
+                ImGui::Text("Velocity Vector: (%.2f, %.2f, %.2f)",
+                    spiderManVelocity.x, spiderManVelocity.y, spiderManVelocity.z);
+                ImGui::Text("Anchor Point: (%.1f, %.1f, %.1f)",
+                    swingAnchor.x, swingAnchor.y, swingAnchor.z);
+            }
+            else {
+                ImGui::TextColored(ImVec4(0.5f, 0.5f, 0.5f, 1.0f), "STATUS: Free Movement");
+            }
+
+            ImGui::Separator();
+            if (ImGui::Button("Reset Min/Max FPS")) {
+                minFPS = 999.0f;
+                maxFPS = 0.0f;
+            }
+        }
+
 
         ImGui::End();
 
@@ -1681,6 +1854,7 @@ int main()
     glDeleteBuffers(1, &skyboxVBO);
 
     delete sceneBuffer;
+    delete minimapBuffer;
     glDeleteVertexArrays(1, &quadVAO);
     glDeleteBuffers(1, &quadVBO);
 
@@ -1824,6 +1998,16 @@ void processInput(GLFWwindow* window, myLib::CityGenerator* city)
     }
     if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_RELEASE) {
         releaseKeyWasPressed = false;
+    }
+    //it toggles minimap with TAB key
+    static bool tabKeyWasPressed = false;
+    if (glfwGetKey(window, GLFW_KEY_TAB) == GLFW_PRESS && !tabKeyWasPressed) {
+        showMinimap = !showMinimap;
+        std::cout << "Mini-map toggled: " << (showMinimap ? "ON" : "OFF") << std::endl;
+        tabKeyWasPressed = true;
+    }
+    if (glfwGetKey(window, GLFW_KEY_TAB) == GLFW_RELEASE) {
+        tabKeyWasPressed = false;
     }
 }
 
