@@ -20,31 +20,7 @@ uniform sampler2D depthTexture;
 uniform vec2 resolution;
 
 void main()
-{
-    // Calculate basic Phong lighting
-    //vec3 norm = normalize(Normal);
-    //vec3 lightDir = normalize(lightPos - FragPos);
-    //vec3 viewDir = normalize(viewPos - FragPos);
-    
-    // Ambient
-    //vec3 ambient = ambientK * lightColor;
-    
-    // Diffuse
-    //float diff = max(dot(norm, lightDir), 0.0);
-    //vec3 diffuse = diffuseK * diff * lightColor;
-    
-    // Specular
-    //vec3 reflectDir = reflect(-lightDir, norm);
-    //float spec = pow(max(dot(viewDir, reflectDir), 0.0), shininess);
-    //vec3 specular = specularK * spec * lightColor;
-    
-    // Calculate total lighting intensity
-    //float intensity = (ambient.r + diffuse.r + specular.r) / 3.0;
-        
-    // Standard Phong shading
-    //vec3 result = (ambient + diffuse + specular) * objectColor;
-    //FragColor = vec4(result, 1.0);
-    
+{    
     // Normalized pixel coordinates (from 0 to 1)
     vec2 uv = TexCoords * resolution;
 
@@ -57,19 +33,16 @@ void main()
     vec2 cell = fract(coord);
     
     // Distance from cell center
-    float dist = length(cell);
+    float dist = length(cell - vec2(0.5));
     
     // Dot radius based on brightness
-    float radius = (1.5 - gray) * 0.8;
+    float radius = (1.5 - gray) * 0.35;
     
-    // If outside radius, make it white
+    // make it into circles
     float mask = step(radius, dist);
     
+    //apply to color
     vec3 finalColor = color * mask;
     
     FragColor = vec4(finalColor, 1.0);
-
-    //FragColor = vec4(finalColor, 1.0);
-
-
 }

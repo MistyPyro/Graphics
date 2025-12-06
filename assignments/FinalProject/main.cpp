@@ -2069,7 +2069,7 @@ int main()
 
             ImGui::Separator();
             ImGui::Text("Model Controls");
-            const char* modelNames[] = { "Spider-Man", "Jeff", "Spider-Bot", "MOON", "BlackSpiderman", "IronSpider", "ManSpider", "SpiderMech", "SpokyJeff"};
+            const char* modelNames[] = { "Spider-Man", "Jeff", "Spider-Bot", "MOON", "BlackSpiderman", "IronSpider", "ManSpider", "SpookyJeff", "Spidermech"};
             if (ImGui::Combo("Select Model", &currentModelIndex, modelNames, models.size())) {
                 currentModelPos = glm::vec3(0.0f, -1.0f, 0.0f);
             }
