@@ -234,6 +234,16 @@ bool combUseHalftone = true;
 
 float dotScale = 0.1f;
 
+bool combLayerFilmGrain = false;
+bool combLayerDithering = false;
+bool combLayerPixelation = false;
+bool combLayerSharpen = false;
+bool combLayerSketch = false;
+bool combLayerOilPaint = false;
+bool combLayerWatercolor = false;
+bool combLayerRadialBlur = false;
+bool combLayerVHS = false;
+
 //spiderMan ani
 bool modelFallowsMouse = false; //toggles the model following the mouse (rotation)
 bool modelPositionFollowsMouse = false; //toggles the model position following the mouse  ← FIXED SPELLING
@@ -431,21 +441,6 @@ void setupSkybox(unsigned int& skyboxVAO, unsigned int& skyboxVBO)
     glBindVertexArray(0);
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 //screen quad vertices for post processing 
 float quadVertices[] = {
     // positions   // texCoords
@@ -522,41 +517,49 @@ void drawWebLine(const glm::vec3& start, const glm::vec3& end, Shader& shader, c
 
 void shootWeb(const glm::vec3& spiderManPos, const glm::vec2& mousePos, const glm::mat4& view,
     const glm::mat4& projection, myLib::CityGenerator* city) {
-    //it unproject mouse position to world space
+
+    // Convert normalized device coordinates to screen coordinates
+    float mouseX = mousePos.x * SCR_WIDTH * 0.5f + SCR_WIDTH * 0.5f;
+    float mouseY = SCR_HEIGHT - (mousePos.y * SCR_HEIGHT * 0.5f + SCR_HEIGHT * 0.5f);  // Flip Y
+
+    // Viewport for unprojection
     glm::vec4 viewport = glm::vec4(0, 0, SCR_WIDTH, SCR_HEIGHT);
 
+    // Unproject near and far points to create a ray
     glm::vec3 rayNear = glm::unProject(
-        glm::vec3(mousePos.x * SCR_WIDTH * 0.5f + SCR_WIDTH * 0.5f,
-            mousePos.y * SCR_HEIGHT * 0.5f + SCR_HEIGHT * 0.5f,
-            0.0f),
+        glm::vec3(mouseX, mouseY, 0.0f),
         view, projection, viewport
     );
 
     glm::vec3 rayFar = glm::unProject(
-        glm::vec3(mousePos.x * SCR_WIDTH * 0.5f + SCR_WIDTH * 0.5f,
-            mousePos.y * SCR_HEIGHT * 0.5f + SCR_HEIGHT * 0.5f,
-            1.0f),
+        glm::vec3(mouseX, mouseY, 1.0f),
         view, projection, viewport
     );
 
+    // Calculate ray direction (from camera through mouse position)
     glm::vec3 rayDir = glm::normalize(rayFar - rayNear);
 
-    //it trys to hit a building with raycast
+    // Debug output
+    std::cout << "Mouse Screen: (" << mouseX << ", " << mouseY << ")" << std::endl;
+    std::cout << "Ray Origin: (" << rayNear.x << ", " << rayNear.y << ", " << rayNear.z << ")" << std::endl;
+    std::cout << "Ray Dir: (" << rayDir.x << ", " << rayDir.y << ", " << rayDir.z << ")" << std::endl;
+
+    // Try to hit a building with raycast
     glm::vec3 webAttach;
     myLib::Building* hitBuilding = nullptr;
 
-    if (city->RaycastToBuilding(spiderManPos, rayDir, WEB_SHOOT_DISTANCE, webAttach, &hitBuilding)) {
-        std::cout << "Web attached to building at: " << webAttach.x << ", " << webAttach.y << ", " << webAttach.z << std::endl;
+    if (city->RaycastToBuilding(rayNear, rayDir, WEB_SHOOT_DISTANCE, webAttach, &hitBuilding)) {
+        std::cout << "✓ Web attached to building at: (" << webAttach.x << ", " << webAttach.y << ", " << webAttach.z << ")" << std::endl;
     }
     else {
-        //it is the fallback: attach to point in space
-        webAttach = spiderManPos + rayDir * WEB_SHOOT_DISTANCE;
-        std::cout << "Web attached to air at: " << webAttach.x << ", " << webAttach.y << ", " << webAttach.z << std::endl;
+        // Fallback: attach to point in space along the ray direction
+        webAttach = rayNear + rayDir * WEB_SHOOT_DISTANCE;
+        std::cout << "○ Web attached to air at: (" << webAttach.x << ", " << webAttach.y << ", " << webAttach.z << ")" << std::endl;
     }
 
     createWebImpactParticles(webAttach);
 
-    //it creates the new web
+    // Create new web
     Web newWeb;
     newWeb.startPos = spiderManPos;
     newWeb.endPos = webAttach;
@@ -566,7 +569,7 @@ void shootWeb(const glm::vec3& spiderManPos, const glm::vec2& mousePos, const gl
 
     activeWebs.push_back(newWeb);
 
-    //it starts the swinging
+    // Start swinging
     if (!isSwinging) {
         isSwinging = true;
         swingAnchor = webAttach;
@@ -574,6 +577,7 @@ void shootWeb(const glm::vec3& spiderManPos, const glm::vec2& mousePos, const gl
         spiderManVelocity = glm::vec3(0.0f);
     }
 }
+
 
 void updateSwingPhysics(float deltaTime, glm::vec3& spiderManPos, myLib::CityGenerator* city) {
     if (!isSwinging) return;
@@ -645,12 +649,6 @@ void updateSwingPhysics(float deltaTime, glm::vec3& spiderManPos, myLib::CityGen
         }
     }
 }
-
-
-
-
-
-
 
 
 
@@ -763,6 +761,7 @@ int main()
 
     //it creates the city
     myLib::CityGenerator* city = new myLib::CityGenerator(5, 20); // 5x5 blocks, 20 units each
+    city->SetExclusionZone(glm::vec3(0.0f, 0.0f, 0.0f), 15.0f);
     city->Generate();
 
     //it creates the traffic
@@ -773,26 +772,27 @@ int main()
    // Shader ProGen("assets/Vertex.vert", "assets/Fragment.frag");
 
     //Texture2D texture1("assets/textures/Homer.png", GL_LINEAR, GL_REPEAT); //sends/uses the texture to tne texutre cpp and header to be set/constructed 
-    Texture2D texture1("assets/textures/Homer.png", GL_LINEAR, GL_CLAMP_TO_EDGE); //sends/uses the texture to tne texutre cpp and header to be set/constructed 
+    Texture2D texture1("assets/textures/Homer.png", GL_LINEAR, GL_CLAMP_TO_EDGE); //sends/uses the texture to tne texutre cpp and header to be set/constructed
+    Texture2D floorTexture("assets/textures/Pavement.png", GL_LINEAR, GL_REPEAT);
 
     setupSkybox(skyboxVAO, skyboxVBO);
 
     std::vector<std::string> faces = {
-   "assets/SkyBox/px.png",  //right
-    "assets/SkyBox/nx.png", //left
-    "assets/SkyBox/py.png", //top
-    "assets/SkyBox/ny.png", //bottom
-    "assets/SkyBox/pz.png", //front
-    "assets/SkyBox/nz.png" //back
+   "assets/SkyBox/px1.png",  //right
+    "assets/SkyBox/nx1.png", //left
+    "assets/SkyBox/py1.png", //top
+    "assets/SkyBox/ny1.png", //bottom
+    "assets/SkyBox/nz1.png", //front
+    "assets/SkyBox/pz1.png" //back
     };
 
     std::vector<std::string> faces2 = {
-    "assets/SkyBox/NightBox/px.png",  //right
-    "assets/SkyBox/NightBox/nx.png", //left
-    "assets/SkyBox/NightBox/py.png", //top
-    "assets/SkyBox/NightBox/ny.png", //bottom
-    "assets/SkyBox/NightBox/pz.png", //front
-    "assets/SkyBox/NightBox/nz.png" //back
+    "assets/SkyBox/NightBox/px1.png",  //right
+    "assets/SkyBox/NightBox/nx1.png", //left
+    "assets/SkyBox/NightBox/py1.png", //top
+    "assets/SkyBox/NightBox/ny1.png", //bottom
+    "assets/SkyBox/NightBox/nz1.png", //front
+    "assets/SkyBox/NightBox/pz1.png" //back
     };
     skyboxTextures.push_back(loadCubemap(faces));
     skyboxTextures.push_back(loadCubemap(faces2));
@@ -884,38 +884,6 @@ int main()
         glBindVertexArray(0);
         glDepthFunc(GL_LESS);  
 
-
-
-        // activate shader
-      //  ourShader.use();
-        //ourShader.setMat4("view", view);
-       // ourShader.setMat4("projection", projection);
-        // set light uniforms
-       // ourShader.setVec3("viewPos", camera.Position);
-      //  ourShader.setVec3("lightPos", lightPos);
-       // ourShader.setInt("blinn", blinn);
- 
-
-        //activate shader when setting uniforms/drawing objects 
-       // lightingShader.use(); //calls to use the lighting shader that was made from my shader class 
-
-       // Shader* activeShader; //= useCrosshatch ? &crosshatchShader : &lightingShader;
-       // if (useCellShading)
-        //{
-        //    activeShader = &cellShader;
-      //  }
-       // else if (useCrosshatch)
-      //  {
-      //      activeShader = &crosshatchShader;
-      //  }
-      //  else
-      //  {
-      //      activeShader = &lightingShader;
-    //    }
-
-       // activeShader->use();
-       // lightingShader.use();
-
         Shader* activeShader = &lightingShader;
 
         if (renderMode == RENDER_XRAY) {
@@ -999,31 +967,7 @@ int main()
             hologramShader.setFloat("transparency", holoTransparency);
             hologramShader.setFloat("flickerSpeed", flickerSpeed);
         }
-       /* if (useCellShading)
-        {
-            cellShader.setInt("celLevels", cellLevels);
-            cellShader.setFloat("celThreshold", celThreshold);
-            cellShader.setBool("useOutline", useOutline);
-            cellShader.setFloat("outlineThickness", outlineThinkness);
-        }
-        else if (useCrosshatch)
-        {
-            crosshatchShader.setBool("useCrosshatch", true);
-            crosshatchShader.setFloat("hatchScale", hatchScale);
-            crosshatchShader.setFloat("hatchRotation", hatchRoation);
-
-        }
-        else
-        {
-            lightingShader.setInt("blinn", blinn); // it sets the blinn to be the value of the blinn by using set int from my shadder class 
-            lightingShader.setBool("useTexture", true); // it sets useTexture to be ture by using the set bool in my shadder class
-            texture1.Bind(0); //binds the texture 
-            lightingShader.setInt("texture1", 0); // it sets the texture1 to be the 0 by using set int from my shadder class 
-            lightingShader.setInt("shadingMode", shadingMode);
-        }*/
        
-     
-        
         glUniform1i(renderAsPointsLoc, renderAsPoints);
 
         // Draw plane
@@ -1045,9 +989,12 @@ int main()
 
         // Draw floor
         model = glm::mat4(1.0f);
-        model = glm::translate(model, glm::vec3(0.0f, -0.55f, 0.0f)); // At ground level
+        model = glm::translate(model, glm::vec3(0.0f, -1.0f, 0.0f)); // At ground level
         // No rotation needed - plane is already horizontal
         activeShader->setMat4("model", model);
+        glActiveTexture(GL_TEXTURE0);
+        floorTexture.Bind();
+        activeShader->setInt("_Texture", 0);
         if (renderAsPoints) {
             glPointSize(5.0f);
         }
@@ -1226,26 +1173,25 @@ int main()
 
         //ourModel.Draw(modelShader);
         models[currentModelIndex]->Draw(modelShader);
-       /* projection = glm::perspective(glm::radians(fov), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
-        view = glm::lookAt(cameraPos, cameraPos + cameraFront, cameraUp);
-        modelShader.setMat4("projection", projection);
-        modelShader.setMat4("view", view);
-
-        // render the loaded model
-        model = glm::mat4(1.0f);
-        model = glm::translate(model, glm::vec3(0.0f, -1.0f, 0.0f)); // translate it down so it's at the center of the scene
-        model = glm::scale(model, glm::vec3(1.0f, 1.0f, 1.0f));	// it's a bit too big for our scene, so scale it down
-        model = glm::rotate(model, glm::radians(float(90)), glm::vec3(-1.0f, 0.0f, 0.0f));
-        modelShader.setMat4("model", model);
-        ourModel.Draw(modelShader);*/
-
-
 
         buildingShader.use();
         buildingShader.setVec3ID("viewPos", cameraPos);
         city->Render(buildingShader, view, projection, currentFrame);
         traffic->Update(deltaTime);
-        traffic->Render(buildingShader);
+        modelShader.use();
+        modelShader.setVec3ID("viewPos", cameraPos);
+        modelShader.setVec3ID("lightPos", lightPos);
+        modelShader.setVec3ID("lightColor", lightColor);
+        modelShader.setMat4("projection", projection);
+        modelShader.setMat4("view", view);
+        modelShader.setBool("blinn", blinn);
+        modelShader.setFloat("ambientStrength", ambientK);
+        modelShader.setFloat("diffuseStrength", diffuseK);
+        modelShader.setFloat("specularStrength", specularK);
+        modelShader.setFloat("shininess", shininess);
+
+        traffic->Render(modelShader);
+        //traffic->Render(buildingShader);
 
 
         sceneBuffer->UnBind();
@@ -1392,8 +1338,9 @@ int main()
             postShader->setVec2("resolution",
                 static_cast<float>(SCR_WIDTH),
                 static_cast<float>(SCR_HEIGHT));
+            postShader->setFloat("time", glfwGetTime());
 
-            // Effect toggles
+            // Base effect toggles
             postShader->setBool("useCellShading", combUseCellShading);
             postShader->setBool("useCrosshatch", combUseCrosshatch);
             postShader->setBool("useHalftone", combUseHalftone);
@@ -1415,33 +1362,48 @@ int main()
 
             // Halftone parameters
             postShader->setFloat("dotScale", dotScale);
-        }
 
+            // Layered effects toggles
+            postShader->setBool("layerFilmGrain", combLayerFilmGrain);
+            postShader->setBool("layerDithering", combLayerDithering);
+            postShader->setBool("layerPixelation", combLayerPixelation);
+            postShader->setBool("layerSharpen", combLayerSharpen);
+            postShader->setBool("layerSketch", combLayerSketch);
+            postShader->setBool("layerOilPaint", combLayerOilPaint);
+            postShader->setBool("layerWatercolor", combLayerWatercolor);
+            postShader->setBool("layerRadialBlur", combLayerRadialBlur);
+            postShader->setBool("layerVHS", combLayerVHS);
+
+            // Layered effects parameters
+            postShader->setFloat("grainIntensity", grainIntensity);
+            postShader->setFloat("grainScale", grainScale);
+            postShader->setFloat("ditherScale", ditherScale);
+            postShader->setBool("ordered", orderedDither);
+            postShader->setFloat("pixelSize", pixelSize);
+            postShader->setBool("colorReduction", colorReduction);
+            postShader->setFloat("colorLevels", pixelColorLevels);
+            postShader->setFloat("sharpenStrength", sharpenStrength);
+            postShader->setFloat("sketchDensity", sketchDensity);
+            postShader->setFloat("sketchIntensity", sketchIntensity);
+            postShader->setFloat("paperTexture", paperTexture);
+            postShader->setInt("brushRadius", brushRadius);
+            postShader->setFloat("oilColorLevels", oilColorLevels);
+            postShader->setFloat("oilEdgeStrength", oilEdgeStrength);
+            postShader->setFloat("bleedAmount", bleedAmount);
+            postShader->setFloat("edgeDarkening", edgeDarkening);
+            postShader->setFloat("paperGrain", paperGrain);
+            postShader->setFloat("colorIntensity", colorIntensity);
+            postShader->setFloat("radialBlurStrength", radialBlurStrength);
+            postShader->setVec2ID("radialBlurCenter", radialBlurCenter);
+            postShader->setInt("radialBlurSamples", radialBlurSamples);
+            postShader->setFloat("vhsGlitchIntensity", vhsGlitchIntensity);
+            postShader->setFloat("vhsColorOffset", vhsColorOffset);
+            postShader->setFloat("vhsNoiseIntensity", vhsNoiseIntensity);
+            }
         else {
             postShader = &postProcessBasic;
             postShader->use();
         }
-
-        /*if (postProcessMode == POST_CROSSHATCH) {
-            postShader = &postProcessCrosshatch;
-            postShader->use();
-            postShader->setFloat("hatchScale", hatchScale);
-            postShader->setFloat("hatchRotation", hatchRoation);
-            postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
-        }
-        else if (postProcessMode == POST_CELLSHADING) {
-            postShader = &postProcessCell;
-            postShader->use();
-            postShader->setInt("celLevels", cellLevels);
-            postShader->setFloat("celThreshold", celThreshold);
-            postShader->setBool("useOutline", useOutline);
-            postShader->setFloat("outlineThickness", outlineThinkness);
-            postShader->setVec2ID("resolution", glm::vec2(SCR_WIDTH, SCR_HEIGHT));
-        }
-        else {
-            postShader = &postProcessBasic;
-            postShader->use();
-        }*/
 
         postShader->setInt("screenTexture", 0);
         postShader->setInt("depthTexture", 1);
@@ -1569,46 +1531,6 @@ int main()
                 lastTorusSegments = torusSeg;
             }
         }
-        /*/ImGui::Separator();
-        ImGui::Text("Crosshatching Controls");
-        ImGui::Checkbox("Enable Crosshatching", &useCrosshatch);
-        if (useCrosshatch)
-        {
-            ImGui::SliderFloat("Hatch Density", &hatchScale, 0.1f, 25.0f);
-            ImGui::SliderFloat("Hatch Roation", &hatchRoation, 0.0f, 100.0f);
-        }
-
-        ImGui::Separator();
-        ImGui::Text("CellShading controls");
-        ImGui::Checkbox("Enable CellShading", &useCellShading);
-        if (useCellShading)
-        {
-            ImGui::SliderInt("Color Bands", &cellLevels, 2, 8);
-            ImGui::SliderFloat("Threshold", &celThreshold, 0.0f, 0.5f);
-            ImGui::Checkbox("Enable Outlines", &useOutline);
-            if (useOutline)
-            {
-                ImGui::SliderFloat("OutLines Thinckness", &outlineThinkness, 0.05f, 0.7f);
-            }
-        }*/
-      /*  ImGui::Separator();
-        ImGui::Text("Post-Processing Effects");
-
-        const char* postModes[] = { "None", "Crosshatch", "Cell Shading" };
-        ImGui::Combo("Post-Process Mode", &postProcessMode, postModes, 3);
-
-        if (postProcessMode == POST_CROSSHATCH) {
-            ImGui::SliderFloat("Hatch Density", &hatchScale, 0.1f, 25.0f);
-            ImGui::SliderFloat("Hatch Rotation", &hatchRoation, 0.0f, 100.0f);
-        }
-        else if (postProcessMode == POST_CELLSHADING) {
-            ImGui::SliderInt("Color Bands", &cellLevels, 2, 8);
-            ImGui::SliderFloat("Threshold", &celThreshold, 0.0f, 0.5f);
-            ImGui::Checkbox("Enable Outlines", &useOutline);
-            if (useOutline) {
-                ImGui::SliderFloat("Outline Thickness", &outlineThinkness, 0.05f, 0.7f);
-            }
-        }*/
         ImGui::Separator();
        // ImGui::Text("Render Mode");
         if (ImGui::CollapsingHeader("Render Mode")) {
@@ -1813,6 +1735,101 @@ int main()
                     crosshatchWeight = 0.33f;
                     halftoneWeight = 0.34f;
                 }
+                ImGui::Separator();
+                ImGui::Separator();
+                ImGui::Text("--- Layer Additional Effects ---");
+                ImGui::Text("(Applied on top of combined base)");
+                ImGui::Separator();
+
+                // Film Grain
+                ImGui::Checkbox("Layer Film Grain", &combLayerFilmGrain);
+                if (combLayerFilmGrain) {
+                    ImGui::Indent();
+                    ImGui::SliderFloat("Grain Intensity##layer", &grainIntensity, 0.0f, 1.0f);
+                    ImGui::SliderFloat("Grain Scale##layer", &grainScale, 0.5f, 5.0f);
+                    ImGui::Unindent();
+                }
+
+                // Dithering
+                ImGui::Checkbox("Layer Dithering", &combLayerDithering);
+                if (combLayerDithering) {
+                    ImGui::Indent();
+                    ImGui::SliderFloat("Dither Scale##layer", &ditherScale, 0.5f, 3.0f);
+                    ImGui::Checkbox("Ordered Dither##layer", &orderedDither);
+                    ImGui::Unindent();
+                }
+
+                // Pixelation
+                ImGui::Checkbox("Layer Pixelation", &combLayerPixelation);
+                if (combLayerPixelation) {
+                    ImGui::Indent();
+                    ImGui::SliderFloat("Pixel Size##layer", &pixelSize, 2.0f, 32.0f);
+                    ImGui::Checkbox("Color Reduction##layer", &colorReduction);
+                    if (colorReduction) {
+                        ImGui::SliderFloat("Color Levels##layer", &pixelColorLevels, 2.0f, 32.0f);
+                    }
+                    ImGui::Unindent();
+                }
+
+                // Sharpen
+                ImGui::Checkbox("Layer Sharpen", &combLayerSharpen);
+                if (combLayerSharpen) {
+                    ImGui::Indent();
+                    ImGui::SliderFloat("Sharpen Strength##layer", &sharpenStrength, 0.0f, 3.0f);
+                    ImGui::Unindent();
+                }
+
+                // Sketch
+                ImGui::Checkbox("Layer Sketch", &combLayerSketch);
+                if (combLayerSketch) {
+                    ImGui::Indent();
+                    ImGui::SliderFloat("Sketch Density##layer", &sketchDensity, 1.0f, 20.0f);
+                    ImGui::SliderFloat("Sketch Intensity##layer", &sketchIntensity, 0.1f, 2.0f);
+                    ImGui::SliderFloat("Paper Texture##layer", &paperTexture, 0.0f, 1.0f);
+                    ImGui::Unindent();
+                }
+
+                // Oil Paint
+                ImGui::Checkbox("Layer Oil Paint", &combLayerOilPaint);
+                if (combLayerOilPaint) {
+                    ImGui::Indent();
+                    ImGui::SliderInt("Brush Radius##layer", &brushRadius, 1, 8);
+                    ImGui::SliderFloat("Color Levels##oillayer", &oilColorLevels, 2.0f, 16.0f);
+                    ImGui::SliderFloat("Edge Strength##layer", &oilEdgeStrength, 0.0f, 1.0f);
+                    ImGui::Unindent();
+                }
+
+                // Watercolor
+                ImGui::Checkbox("Layer Watercolor", &combLayerWatercolor);
+                if (combLayerWatercolor) {
+                    ImGui::Indent();
+                    ImGui::SliderFloat("Bleed Amount##layer", &bleedAmount, 0.0f, 2.0f);
+                    ImGui::SliderFloat("Edge Darkening##layer", &edgeDarkening, 0.0f, 1.0f);
+                    ImGui::SliderFloat("Paper Grain##layer", &paperGrain, 0.0f, 0.5f);
+                    ImGui::SliderFloat("Color Intensity##layer", &colorIntensity, 0.5f, 2.0f);
+                    ImGui::Unindent();
+                }
+
+                // Radial Blur
+                ImGui::Checkbox("Layer Radial Blur", &combLayerRadialBlur);
+                if (combLayerRadialBlur) {
+                    ImGui::Indent();
+                    ImGui::SliderFloat("Blur Strength##layer", &radialBlurStrength, 0.0f, 1.0f);
+                    ImGui::SliderFloat2("Center##layer", &radialBlurCenter.x, 0.0f, 1.0f);
+                    ImGui::SliderInt("Samples##layer", &radialBlurSamples, 4, 32);
+                    ImGui::Unindent();
+                }
+
+                // VHS
+                ImGui::Checkbox("Layer VHS Effect", &combLayerVHS);
+                if (combLayerVHS) {
+                    ImGui::Indent();
+                    ImGui::SliderFloat("Glitch Intensity##layer", &vhsGlitchIntensity, 0.0f, 1.0f);
+                    ImGui::SliderFloat("Color Offset##layer", &vhsColorOffset, 0.0f, 0.02f);
+                    ImGui::SliderFloat("Noise Intensity##layer", &vhsNoiseIntensity, 0.0f, 1.0f);
+                    ImGui::Unindent();
+                }
+
             }
         }
 
@@ -2148,6 +2165,7 @@ void scroll_callback(GLFWwindow* window, double xoffset, double yoffset)
     if (fov > 120.0f)
         fov = 120.0f;
 }
+
 
 
 

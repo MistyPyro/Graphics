@@ -62,10 +62,25 @@ namespace myLib {
             float maxDistance, glm::vec3& hitPoint, Building** hitBuilding = nullptr);
         glm::vec3 ResolveCollision(const glm::vec3& position, const glm::vec3& previousPosition);
 
+        void SetExclusionZone(glm::vec3 center, float radius) {
+            exclusionCenter = center;
+            exclusionRadius = radius;
+        }
+
+        bool IsInExclusionZone(float x, float z) {
+            float dx = x - exclusionCenter.x;
+            float dz = z - exclusionCenter.z;
+            float distSq = dx * dx + dz * dz;
+            return distSq < (exclusionRadius * exclusionRadius);
+        }
+
     private:
         void GenerateGrid();
         void GenerateBuildings();
         void GenerateStreets();
+
+        glm::vec3 exclusionCenter;// Center of area to keep clear
+        float exclusionRadius;// Radius of clear area
 
         int citySize;
         int blockSize;

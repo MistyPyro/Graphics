@@ -8,7 +8,7 @@
 namespace myLib {
 
     CityGenerator::CityGenerator(int citySize, int blockSize)
-        : citySize(citySize), blockSize(blockSize), streetWidth(4.0f) {
+        : citySize(citySize), blockSize(blockSize), streetWidth(4.0f), exclusionCenter(0.0f, 0.0f, 0.0f), exclusionRadius(0.0f) {
         srand(static_cast<unsigned>(time(0)));
 
         // Create street mesh 
@@ -24,8 +24,48 @@ namespace myLib {
     }
 
     void CityGenerator::Generate() {
-        GenerateStreets();
-        GenerateBuildings();
+        buildings.clear();
+
+        int gridSize = citySize;
+        float blockSpacing = blockSize * 1.5f;
+
+        float startX = -(gridSize * blockSpacing) / 2.0f;
+        float startZ = -(gridSize * blockSpacing) / 2.0f;
+
+        for (int x = 0; x < gridSize; x++) {
+            for (int z = 0; z < gridSize; z++) {
+                float posX = startX + x * blockSpacing;
+                float posZ = startZ + z * blockSpacing;
+
+                // Skip if in exclusion zone
+                if (IsInExclusionZone(posX, posZ)) {
+                    continue;
+                }
+
+                // Create building
+                Building building;
+                building.position = glm::vec3(posX, 0.0f, posZ);
+                building.size = glm::vec3(
+                    blockSize * 0.8f,
+                    5.0f + (rand() % 10),
+                    blockSize * 0.8f
+                );
+
+                // Add color (you might need this)
+                building.color = glm::vec3(0.6f, 0.6f, 0.65f);
+
+                // Create mesh (you might need this)
+                int windowRows = 5;
+                int windowCols = 4;
+                MeshData buildingData = createBuilding(building.size.x, building.size.y,
+                    building.size.z, windowRows, windowCols);
+                building.mesh = new Mesh(buildingData);
+
+                buildings.push_back(building);
+            }
+        }
+
+        std::cout << "Generated " << buildings.size() << " buildings" << std::endl;
     }
 
     void CityGenerator::GenerateStreets() {
@@ -239,5 +279,7 @@ namespace myLib {
 
         return hit;
     }
+
+
 
 }
