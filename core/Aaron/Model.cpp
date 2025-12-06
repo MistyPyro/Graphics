@@ -50,7 +50,6 @@ namespace myLib {
             "assets/models/SpokyJeff-Textures/" + filename,
             "/mnt/user-data/uploads/1763524792427_SpokyJeff-Textures/" + filename,
 
-
         };
         unsigned int textureID;
         glGenTextures(1, &textureID);

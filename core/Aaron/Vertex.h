@@ -14,7 +14,7 @@ namespace myLib {
 
     //stores texture info for model loading
     struct someTexture {
-        unsigned int id;
+        unsigned int id = 0;
         std::string type;
         std::string path;
     };

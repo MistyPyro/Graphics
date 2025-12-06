@@ -84,6 +84,21 @@ uniform float vhsGlitchIntensity;
 uniform float vhsColorOffset;
 uniform float vhsNoiseIntensity;
 
+// Spider-Verse Effects
+uniform bool layerChromaticAberration;
+uniform bool layerSpeedLines;
+uniform bool layerComicBorders;
+uniform bool layerImpactFlash;
+uniform bool layerGlitch;
+
+uniform float aberrationStrength;
+uniform float speedLineIntensity;
+uniform vec2 speedCenter;
+uniform float borderSize;
+uniform float impactFlash;
+uniform vec3 flashColor;
+uniform float glitchIntensity;
+
 // ======================== CELL SHADING ========================
 float detectEdge(vec2 uv, vec2 texelSize) {
     float depth = texture(depthTexture, uv).r;
@@ -348,6 +363,7 @@ vec3 applyVHS(vec3 color) {
     return vhsColor;
 }
 
+
 // ======================== MAIN ========================
 void main()
 {
@@ -425,6 +441,75 @@ void main()
     if (layerVHS) {
         finalColor = applyVHS(finalColor);
     }
+    // === Spider-Verse Effects Layer ===
+
+//it applies chromatic aberration
+if (layerChromaticAberration && aberrationStrength > 0.0) {
+    vec2 offset = vec2(aberrationStrength, 0.0);
+    float r = texture(screenTexture, TexCoords + offset).r;
+    float g = finalColor.g;
+    float b = texture(screenTexture, TexCoords - offset).b;
+    finalColor = vec3(r, g, b);
+}
+
+//it applies speed lines
+if (layerSpeedLines && speedLineIntensity > 0.0) {
+    vec2 dir = TexCoords - speedCenter;
+    float dist = length(dir);
+    float angle = atan(dir.y, dir.x);
+    
+    float lines = abs(sin(angle * 15.0 + dist * 30.0 - time * 10.0));
+    lines = smoothstep(0.7, 1.0, lines);
+    
+    float lineFade = speedLineIntensity * (1.0 - smoothstep(0.0, 0.7, dist));
+    finalColor += vec3(lines * lineFade * 0.3);
+}
+
+//it applies comic borders
+if (layerComicBorders) {
+    float edge = 0.0;
+    if (TexCoords.x < borderSize || TexCoords.x > 1.0 - borderSize ||
+        TexCoords.y < borderSize || TexCoords.y > 1.0 - borderSize) {
+        edge = 1.0;
+    }
+    
+    //it adds slight grunge
+    float noise = fract(sin(dot(TexCoords, vec2(12.9898, 78.233))) * 43758.5453);
+    edge = mix(edge, edge * noise, 0.1);
+    
+   finalColor = mix(finalColor, vec3(0.0), edge);
+}
+
+//it applies impact flash
+if (layerImpactFlash && impactFlash > 0.0) {
+    vec2 center = vec2(0.5, 0.5);
+    float dist = distance(TexCoords, center);
+    float radialFlash = 1.0 - smoothstep(0.0, 0.8, dist);
+    float flashAmount = impactFlash * radialFlash;
+    finalColor = mix(finalColor, flashColor, flashAmount * 0.6);
+    finalColor += vec3(flashAmount * 0.3);
+}
+
+//it applies glitch effect
+if (layerGlitch && glitchIntensity > 0.0) {
+    vec2 uv = TexCoords;
+    float displacement = (fract(sin(dot(vec2(uv.y * time, time), vec2(12.9898,78.233))) * 43758.5453) - 0.5) * glitchIntensity * 0.1;
+    uv.x += displacement;
+    
+    //it creates block glitches
+    float blockY = floor(uv.y * 20.0 + time * 10.0);
+    float blockNoise = fract(sin(dot(vec2(blockY, time), vec2(12.9898,78.233))) * 43758.5453);
+    if (blockNoise > 0.9) {
+        float blockDisp = (fract(sin(dot(vec2(blockY, time * 2.0), vec2(12.9898,78.233))) * 43758.5453) - 0.5) * glitchIntensity * 0.2;
+        uv.x += blockDisp;
+    }
+    
+    float offset = glitchIntensity * 0.02;
+    float r = texture(screenTexture, uv + vec2(offset, 0.0)).r;
+    float g = finalColor.g;
+    float b = texture(screenTexture, uv - vec2(offset, 0.0)).b;
+    finalColor = vec3(r, g, b);
+}
     
     FragColor = vec4(finalColor, 1.0);
 }

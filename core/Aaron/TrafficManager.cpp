@@ -234,6 +234,10 @@ namespace myLib {
                 glm::mat4 transform = glm::mat4(1.0f);
                 transform = glm::translate(transform, v.position);
                 transform = glm::rotate(transform, v.rotation, glm::vec3(0.0f, 1.0f, 0.0f));
+
+                //it rotates the model to stand upright (same as main Spider-Man)
+                transform = glm::rotate(transform, glm::radians(90.0f), glm::vec3(-1.0f, 0.0f, 0.0f));
+
                 transform = glm::scale(transform, v.scale);
 
                 shader.setMat4("model", transform);
@@ -247,6 +251,10 @@ namespace myLib {
                 glm::mat4 transform = glm::mat4(1.0f);
                 transform = glm::translate(transform, p.position);
                 transform = glm::rotate(transform, p.rotation, glm::vec3(0.0f, 1.0f, 0.0f));
+
+                //it rotates the model to stand upright (same as main Spider-Man)
+                transform = glm::rotate(transform, glm::radians(90.0f), glm::vec3(-1.0f, 0.0f, 0.0f));
+
                 transform = glm::scale(transform, p.scale);
 
                 shader.setMat4("model", transform);
@@ -267,6 +275,10 @@ namespace myLib {
                 glm::mat4 transform = glm::mat4(1.0f);
                 transform = glm::translate(transform, v.position);
                 transform = glm::rotate(transform, v.rotation, glm::vec3(0.0f, 1.0f, 0.0f));
+
+                //it rotates the model to stand upright (same as main Spider-Man)
+                transform = glm::rotate(transform, glm::radians(90.0f), glm::vec3(-1.0f, 0.0f, 0.0f));
+
                 transform = glm::scale(transform, v.scale);
 
                 //it chooses shader based on dissolve state
@@ -295,6 +307,10 @@ namespace myLib {
                 glm::mat4 transform = glm::mat4(1.0f);
                 transform = glm::translate(transform, p.position);
                 transform = glm::rotate(transform, p.rotation, glm::vec3(0.0f, 1.0f, 0.0f));
+
+                //it rotates the model to stand upright (same as main Spider-Man)
+                transform = glm::rotate(transform, glm::radians(90.0f), glm::vec3(-1.0f, 0.0f, 0.0f));
+
                 transform = glm::scale(transform, p.scale);
 
                 //it chooses shader based on dissolve state
