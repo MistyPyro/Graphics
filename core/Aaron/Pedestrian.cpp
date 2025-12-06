@@ -9,7 +9,7 @@ namespace myLib {
 
         direction = glm::normalize(targetPos - startPos);
 
-        //it creates/picks random pedestrian color for their clothing
+        //it creates/picks a random pedestrian color for their clothing
         color = glm::vec3(
             (rand() % 100) / 100.0f,
             (rand() % 100) / 100.0f,
@@ -35,7 +35,7 @@ namespace myLib {
         glm::mat4 model = glm::mat4(1.0f);
         model = glm::translate(model, position);
 
-        //it is the billboards rotation to always face camera
+        //it rotates the billboard to always face the camera
         glm::vec3 toCamera = glm::normalize(cameraPos - position);
         float angle = atan2(toCamera.x, toCamera.z);
         model = glm::rotate(model, angle, glm::vec3(0, 1, 0));

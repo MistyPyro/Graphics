@@ -11,7 +11,7 @@ namespace myLib {
         : citySize(citySize), blockSize(blockSize), streetWidth(4.0f), exclusionCenter(0.0f, 0.0f, 0.0f), exclusionRadius(0.0f) {
         srand(static_cast<unsigned>(time(0)));
 
-        // Create street mesh 
+        //it creates the street mesh 
         MeshData streetData = createPlane(streetWidth, blockSize, 1);
         streetMesh = new Mesh(streetData);
     }
@@ -37,12 +37,12 @@ namespace myLib {
                 float posX = startX + x * blockSpacing;
                 float posZ = startZ + z * blockSpacing;
 
-                // Skip if in exclusion zone
+                //it skips if in exclusion zone
                 if (IsInExclusionZone(posX, posZ)) {
                     continue;
                 }
 
-                // Create building
+                //it creates the building
                 Building building;
                 building.position = glm::vec3(posX, 0.0f, posZ);
                 building.size = glm::vec3(
@@ -51,10 +51,10 @@ namespace myLib {
                     blockSize * 0.8f
                 );
 
-                // Add color (you might need this)
+                //it adds color
                 building.color = glm::vec3(0.6f, 0.6f, 0.65f);
 
-                // Create mesh (you might need this)
+                //it creates the mesh
                 int windowRows = 5;
                 int windowCols = 4;
                 MeshData buildingData = createBuilding(building.size.x, building.size.y,
@@ -71,10 +71,10 @@ namespace myLib {
     void CityGenerator::GenerateStreets() {
         streets.clear();
 
-        // Create grid of streets
+        //it creates a grid of streets
         float halfCity = (citySize * blockSize) / 2.0f;
 
-        // Horizontal streets
+        //they are the horizontal streets
         for (int i = 0; i <= citySize; i++) {
             float z = -halfCity + i * blockSize;
             Street street;
@@ -84,7 +84,7 @@ namespace myLib {
             streets.push_back(street);
         }
 
-        // Vertical streets
+        //they are the vertical streets
         for (int i = 0; i <= citySize; i++) {
             float x = -halfCity + i * blockSize;
             Street street;
@@ -113,16 +113,16 @@ namespace myLib {
                 //it gives random building dimensions
                 float buildingWidth = (blockSize - streetWidth) * 0.8f;
                 float buildingDepth = (blockSize - streetWidth) * 0.8f;
-                float buildingHeight = 5.0f + (rand() % 20); // 5 to 25 units tall
+                float buildingHeight = 5.0f + (rand() % 20); //it makes buildings 5 to 25 units tall
 
-                // Random color for the buildings 
+                //it creates a random color for the buildings 
                 glm::vec3 color;
                 int colorType = rand() % 4;
                 switch (colorType) {
-                case 0: color = glm::vec3(0.6f, 0.6f, 0.65f); break; // Gray
-                case 1: color = glm::vec3(0.7f, 0.65f, 0.6f); break; // Beige
-                case 2: color = glm::vec3(0.5f, 0.55f, 0.6f); break; // Blue-gray
-                case 3: color = glm::vec3(0.65f, 0.6f, 0.55f); break; // Brown
+                case 0: color = glm::vec3(0.6f, 0.6f, 0.65f); break; //it is gray
+                case 1: color = glm::vec3(0.7f, 0.65f, 0.6f); break; //it is beige
+                case 2: color = glm::vec3(0.5f, 0.55f, 0.6f); break; //it is blue-gray
+                case 3: color = glm::vec3(0.65f, 0.6f, 0.55f); break; //it is brown
                 }
 
                 Building building;
@@ -145,7 +145,7 @@ namespace myLib {
     }
 
     void CityGenerator::Render(Shader& shader, const glm::mat4& view, const glm::mat4& projection, float time) {
-                                                                                          
+
         shader.use();
         shader.setMat4("view", view);
         shader.setMat4("projection", projection);
@@ -220,23 +220,23 @@ namespace myLib {
             if (penetrationBack < minPenetration) { minPenetration = penetrationBack; direction = 4; }
             if (penetrationFront < minPenetration) { minPenetration = penetrationFront; direction = 5; }
 
-            //it pushs out along minimum penetration axis
+            //it pushes out along minimum penetration axis
             glm::vec3 resolvedPos = position;
-            const float pushoutMargin = 0.1f; //it is the small margin to prevent re-collision
+            const float pushoutMargin = 0.1f; //it is a small margin to prevent re-collision
 
             switch (direction) {
-            case 0: resolvedPos.x = min.x - pushoutMargin; break; // Push left
-            case 1: resolvedPos.x = max.x + pushoutMargin; break; // Push right
-            case 2: resolvedPos.y = min.y - pushoutMargin; break; // Push down
-            case 3: resolvedPos.y = max.y + pushoutMargin; break; // Push up
-            case 4: resolvedPos.z = min.z - pushoutMargin; break; // Push back
-            case 5: resolvedPos.z = max.z + pushoutMargin; break; // Push forward
+            case 0: resolvedPos.x = min.x - pushoutMargin; break; //it pushes left
+            case 1: resolvedPos.x = max.x + pushoutMargin; break; //it pushes right
+            case 2: resolvedPos.y = min.y - pushoutMargin; break; //it pushes down
+            case 3: resolvedPos.y = max.y + pushoutMargin; break; //it pushes up
+            case 4: resolvedPos.z = min.z - pushoutMargin; break; //it pushes back
+            case 5: resolvedPos.z = max.z + pushoutMargin; break; //it pushes forward
             }
 
             return resolvedPos;
         }
 
-        return position; 
+        return position;
     }
 
     bool CityGenerator::RaycastToBuilding(const glm::vec3& origin, const glm::vec3& direction,
@@ -248,11 +248,11 @@ namespace myLib {
             glm::vec3 min = building.GetMin();
             glm::vec3 max = building.GetMax();
 
-            //it is the Ray-AABB intersection the slab method
+            //it is the Ray-AABB intersection using the slab method
             float tMin = 0.0f;
             float tMax = maxDistance;
 
-            //it check each axis
+            //it checks each axis
             for (int i = 0; i < 3; i++) {
                 float invD = 1.0f / direction[i];
                 float t0 = (min[i] - origin[i]) * invD;
@@ -279,7 +279,5 @@ namespace myLib {
 
         return hit;
     }
-
-
 
 }

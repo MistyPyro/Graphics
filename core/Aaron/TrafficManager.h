@@ -1,39 +1,18 @@
-/*#pragma once
-#include "Car.h"
-#include "CityGenerator.h"
-#include <vector>
-
-namespace myLib {
-
-    class TrafficManager {
-    public:
-        TrafficManager(CityGenerator* city);
-
-        void Update(float deltaTime);
-        void Render(Shader& shader);
-        void SpawnCar();
-
-    private:
-        CityGenerator* city;
-        std::vector<Car*> cars;
-        float spawnTimer;
-        float spawnInterval;
-        int maxCars;
-    };
-
-}*/
-
 #pragma once
 #include <vector>
 #include <glm/glm.hpp>
 
-// Forward declarations
-class Shader; 
+//it is the forward declarations
+namespace myLib {
+    class Model;
+    class CityGenerator;
+}
+
+class Shader;
 
 namespace myLib {
-    class CityGenerator;
-    class Model;
 
+    //it is the vehicle structure
     struct Vehicle {
         glm::vec3 position;
         glm::vec3 velocity;
@@ -41,33 +20,51 @@ namespace myLib {
         int pathIndex;
         Model* model;
         glm::vec3 scale;
+        float dissolveAmount; //it is for dissolve animation (0.0 = visible, 1.0 = fully dissolved)
+        bool isDissolving; //it is true when actively dissolving
     };
 
+    //it is the pedestrian structure
     struct Pedestrian {
         glm::vec3 position;
         glm::vec3 velocity;
         float rotation;
         Model* model;
         glm::vec3 scale;
+        float dissolveAmount; //it is for dissolve animation (0.0 = visible, 1.0 = fully dissolved)
+        bool isDissolving; //it is true when actively dissolving
     };
 
+    //it is the traffic manager class
     class TrafficManager {
-    private:
-        CityGenerator* city;
-        std::vector<Vehicle> vehicles;
-        std::vector<Pedestrian> pedestrians;
-
-        std::vector<Model*> vehicleModels;
-        std::vector<Model*> pedestrianModels;
-
-        void LoadModels();
-
     public:
         TrafficManager(CityGenerator* cityGen);
         ~TrafficManager();
 
         void Update(float deltaTime);
-        void Render(::Shader& shader);
+        void Render(Shader& shader);
+        void RenderWithDissolve(Shader& normalShader, Shader& dissolveShader);
+
+        //it toggles traffic visibility with dissolve animation
+        void SetTrafficVisible(bool visible);
+        bool IsTrafficVisible() const { return trafficVisible; }
+
+        //it checks if dissolve animation is complete
+        bool IsDissolveComplete() const;
+
+    private:
+        void LoadModels();
+
+        CityGenerator* city;
+        std::vector<Model*> vehicleModels;
+        std::vector<Model*> pedestrianModels;
+
+        std::vector<Vehicle> vehicles;
+        std::vector<Pedestrian> pedestrians;
+
+        bool trafficVisible; //it is the target visibility state
+        bool currentlyVisible; //it is the current actual visibility state
+        float dissolveSpeed; //it is how fast the dissolve animation plays (units per second)
     };
 
 } // namespace myLib

@@ -24,9 +24,18 @@ namespace myLib {
             directory + "/" + filename,
             directory + "/Spiderman-Textures/" + filename,
             "assets/models/Spiderman-Textures/" + filename,
-            "/mnt/user-data/uploads/1763524792427_Spiderman-Textures/" + filename
-        };
+            "/mnt/user-data/uploads/1763524792427_Spiderman-Textures/" + filename,
+            directory + "/Jeff-Textures/" + filename,
+            "assets/models/Jeff-Textures/" + filename,
+            "/mnt/user-data/uploads/1763524792427_Jeff-Textures/" + filename,
+            directory + "/Robot-Textures/" + filename,
+            "assets/models/Robot-Textures/" + filename,
+            "/mnt/user-data/uploads/1763524792427_Robot-Textures/" + filename,
+            directory + "/Moon-Textures/" + filename,
+            "assets/models/Moon-Textures/" + filename,
+            "/mnt/user-data/uploads/1763524792427_Moon-Textures/" + filename,
 
+        };
         unsigned int textureID;
         glGenTextures(1, &textureID);
 

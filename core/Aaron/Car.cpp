@@ -9,14 +9,14 @@ namespace myLib {
 
         direction = glm::normalize(targetPos - startPos);
 
-        //it makes random car color
+        //it creates a random car color
         int colorType = rand() % 5;
         switch (colorType) {
-        case 0: color = glm::vec3(0.8f, 0.1f, 0.1f); break; // Red
-        case 1: color = glm::vec3(0.1f, 0.1f, 0.8f); break; // Blue
-        case 2: color = glm::vec3(0.1f, 0.8f, 0.1f); break; // Green
-        case 3: color = glm::vec3(0.9f, 0.9f, 0.1f); break; // Yellow
-        case 4: color = glm::vec3(0.2f, 0.2f, 0.2f); break; // Black
+        case 0: color = glm::vec3(0.8f, 0.1f, 0.1f); break; //it is red
+        case 1: color = glm::vec3(0.1f, 0.1f, 0.8f); break; //it is blue
+        case 2: color = glm::vec3(0.1f, 0.8f, 0.1f); break; //it is green
+        case 3: color = glm::vec3(0.9f, 0.9f, 0.1f); break; //it is yellow
+        case 4: color = glm::vec3(0.2f, 0.2f, 0.2f); break; //it is black
         }
 
         //it creates a simple car mesh (box)
