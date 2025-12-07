@@ -67,13 +67,13 @@ namespace myLib {
 
     void TrafficManager::LoadModels() {
         try {
-            vehicleModels.push_back(new Model("assets/models/spidermanTexturedTest.fbx"));
-            vehicleModels.push_back(new Model("assets/models/JeffTextured.fbx"));
+            vehicleModels.push_back(new Model("assets/models/spidermanTextured.fbx"));
+            vehicleModels.push_back(new Model("assets/models/JeffTexturedF.fbx"));
             vehicleModels.push_back(new Model("assets/models/BlackSpiderMan.fbx"));
             vehicleModels.push_back(new Model("assets/models/MOONN.fbx"));
             vehicleModels.push_back(new Model("assets/models/Robot.fbx"));
             vehicleModels.push_back(new Model("assets/models/IronSpidermans.fbx"));
-            vehicleModels.push_back(new Model("assets/models/ManSpider.fbx"));
+            vehicleModels.push_back(new Model("assets/models/ManSpiderF.fbx"));
             vehicleModels.push_back(new Model("assets/models/SpiderBot.fbx"));
             vehicleModels.push_back(new Model("assets/models/ScaryJeffy.fbx"));
             std::cout << "Loaded " << vehicleModels.size() << " vehicle models" << std::endl;
@@ -83,13 +83,13 @@ namespace myLib {
         }
 
         try {
-            pedestrianModels.push_back(new Model("assets/models/spidermanTexturedTest.fbx"));
-            pedestrianModels.push_back(new Model("assets/models/JeffTextured.fbx"));
+            pedestrianModels.push_back(new Model("assets/models/spidermanTextured.fbx"));
+            pedestrianModels.push_back(new Model("assets/models/JeffTexturedF.fbx"));
             pedestrianModels.push_back(new Model("assets/models/Robot.fbx"));
             pedestrianModels.push_back(new Model("assets/models/MOONN.fbx"));
             pedestrianModels.push_back(new Model("assets/models/BlackSpiderMan.fbx"));
             pedestrianModels.push_back(new Model("assets/models/IronSpidermans.fbx"));
-            pedestrianModels.push_back(new Model("assets/models/ManSpider.fbx"));
+            pedestrianModels.push_back(new Model("assets/models/ManSpiderF.fbx"));
             pedestrianModels.push_back(new Model("assets/models/SpiderBot.fbx"));
             pedestrianModels.push_back(new Model("assets/models/ScaryJeffy.fbx"));
 
