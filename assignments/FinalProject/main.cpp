@@ -931,14 +931,14 @@ int main()
     setupScreenQuad();
 
     //it loads the models
-    models.push_back(new myLib::Model("assets/models/spidermanTexturedTest.fbx"));
-    models.push_back(new myLib::Model("assets/models/JeffTextured.fbx"));
+    models.push_back(new myLib::Model("assets/models/spidermanTextured.fbx"));
+    models.push_back(new myLib::Model("assets/models/JeffTexturedF.fbx"));
     models.push_back(new myLib::Model("assets/models/Robot.fbx"));
     models.push_back(new myLib::Model("assets/models/MOONN.fbx"));
 
     models.push_back(new myLib::Model("assets/models/BlackSpiderMan.fbx"));
     models.push_back(new myLib::Model("assets/models/IronSpidermans.fbx"));
-    models.push_back(new myLib::Model("assets/models/ManSpider.fbx"));
+    models.push_back(new myLib::Model("assets/models/ManSpiderF.fbx"));
     models.push_back(new myLib::Model("assets/models/ScaryJeffy.fbx"));
     models.push_back(new myLib::Model("assets/models/SpiderBot.fbx"));
 
