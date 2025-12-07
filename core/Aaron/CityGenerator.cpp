@@ -8,7 +8,9 @@
 namespace myLib {
 
     CityGenerator::CityGenerator(int citySize, int blockSize)
-        : citySize(citySize), blockSize(blockSize), streetWidth(4.0f), exclusionCenter(0.0f, 0.0f, 0.0f), exclusionRadius(0.0f) {
+        : citySize(citySize), blockSize(blockSize), streetWidth(4.0f),
+        exclusionCenter(0.0f, 0.0f, 0.0f), exclusionRadius(0.0f),
+        minBuildingHeight(10.0f), maxBuildingHeight(50.0f), buildingYOffset(0.0f) {
         srand(static_cast<unsigned>(time(0)));
 
         //it creates the street mesh 
@@ -44,18 +46,32 @@ namespace myLib {
 
                 //it creates the building
                 Building building;
-                building.position = glm::vec3(posX, 0.0f, posZ);
+
+                //NEW: Apply the Y offset to lower buildings
+                building.position = glm::vec3(posX, buildingYOffset, posZ);
+
+                //NEW: Use configurable height range
+                float heightRange = maxBuildingHeight - minBuildingHeight;
+                float randomHeight = minBuildingHeight + (rand() % (int)heightRange);
+
                 building.size = glm::vec3(
                     blockSize * 0.8f,
-                    5.0f + (rand() % 10),
+                    randomHeight,
                     blockSize * 0.8f
                 );
 
-                //it adds color
-                building.color = glm::vec3(0.6f, 0.6f, 0.65f);
+                //it adds color variation
+                int colorType = rand() % 5;
+                switch (colorType) {
+                case 0: building.color = glm::vec3(0.6f, 0.6f, 0.65f); break; //it is gray
+                case 1: building.color = glm::vec3(0.7f, 0.65f, 0.6f); break; //it is beige
+                case 2: building.color = glm::vec3(0.5f, 0.55f, 0.6f); break; //it is blue-gray
+                case 3: building.color = glm::vec3(0.65f, 0.6f, 0.55f); break; //it is brown
+                case 4: building.color = glm::vec3(0.55f, 0.6f, 0.65f); break; //it is steel blue
+                }
 
-                //it creates the mesh
-                int windowRows = 5;
+                //it creates the mesh with appropriate window rows based on height
+                int windowRows = static_cast<int>(building.size.y / 3.0f);
                 int windowCols = 4;
                 MeshData buildingData = createBuilding(building.size.x, building.size.y,
                     building.size.z, windowRows, windowCols);
@@ -65,7 +81,11 @@ namespace myLib {
             }
         }
 
-        std::cout << "Generated " << buildings.size() << " buildings" << std::endl;
+        std::cout << "Generated " << buildings.size() << " buildings in " << citySize
+            << "x" << citySize << " grid" << std::endl;
+        std::cout << "Building heights: " << minBuildingHeight << " to "
+            << maxBuildingHeight << " units" << std::endl;
+        std::cout << "Building Y offset: " << buildingYOffset << " units" << std::endl;
     }
 
     void CityGenerator::GenerateStreets() {
@@ -78,8 +98,8 @@ namespace myLib {
         for (int i = 0; i <= citySize; i++) {
             float z = -halfCity + i * blockSize;
             Street street;
-            street.start = glm::vec3(-halfCity, 0, z);
-            street.end = glm::vec3(halfCity, 0, z);
+            street.start = glm::vec3(-halfCity, buildingYOffset, z);
+            street.end = glm::vec3(halfCity, buildingYOffset, z);
             street.width = streetWidth;
             streets.push_back(street);
         }
@@ -88,8 +108,8 @@ namespace myLib {
         for (int i = 0; i <= citySize; i++) {
             float x = -halfCity + i * blockSize;
             Street street;
-            street.start = glm::vec3(x, 0, -halfCity);
-            street.end = glm::vec3(x, 0, halfCity);
+            street.start = glm::vec3(x, buildingYOffset, -halfCity);
+            street.end = glm::vec3(x, buildingYOffset, halfCity);
             street.width = streetWidth;
             streets.push_back(street);
         }
@@ -110,23 +130,33 @@ namespace myLib {
                 float posX = -halfCity + x * blockSize + blockSize / 2.0f;
                 float posZ = -halfCity + z * blockSize + blockSize / 2.0f;
 
+                //it skips if in exclusion zone
+                if (IsInExclusionZone(posX, posZ)) {
+                    continue;
+                }
+
                 //it gives random building dimensions
                 float buildingWidth = (blockSize - streetWidth) * 0.8f;
                 float buildingDepth = (blockSize - streetWidth) * 0.8f;
-                float buildingHeight = 5.0f + (rand() % 20); //it makes buildings 5 to 25 units tall
+
+                //NEW: Use configurable height range
+                float heightRange = maxBuildingHeight - minBuildingHeight;
+                float buildingHeight = minBuildingHeight + (rand() % (int)heightRange);
 
                 //it creates a random color for the buildings 
                 glm::vec3 color;
-                int colorType = rand() % 4;
+                int colorType = rand() % 5;
                 switch (colorType) {
                 case 0: color = glm::vec3(0.6f, 0.6f, 0.65f); break; //it is gray
                 case 1: color = glm::vec3(0.7f, 0.65f, 0.6f); break; //it is beige
                 case 2: color = glm::vec3(0.5f, 0.55f, 0.6f); break; //it is blue-gray
                 case 3: color = glm::vec3(0.65f, 0.6f, 0.55f); break; //it is brown
+                case 4: color = glm::vec3(0.55f, 0.6f, 0.65f); break; //it is steel blue
                 }
 
                 Building building;
-                building.position = glm::vec3(posX, 0, posZ);
+                //NEW: Apply the Y offset
+                building.position = glm::vec3(posX, buildingYOffset, posZ);
                 building.size = glm::vec3(buildingWidth, buildingHeight, buildingDepth);
                 building.color = color;
 
@@ -141,7 +171,10 @@ namespace myLib {
             }
         }
 
-        std::cout << "Generated " << buildings.size() << " buildings" << std::endl;
+        std::cout << "Generated " << buildings.size() << " buildings in " << citySize
+            << "x" << citySize << " grid" << std::endl;
+        std::cout << "Building heights: " << minBuildingHeight << " to "
+            << maxBuildingHeight << " units" << std::endl;
     }
 
     void CityGenerator::Render(Shader& shader, const glm::mat4& view, const glm::mat4& projection, float time) {
@@ -160,6 +193,7 @@ namespace myLib {
             shader.setVec3ID("buildingColor", building.color);
             shader.setInt("windowRows", 10);
             shader.setInt("windowCols", 4);
+            shader.setFloat("time", time);
 
             building.mesh->draw(false);
         }

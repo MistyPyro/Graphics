@@ -4,6 +4,117 @@ out vec4 FragColor;
 in vec3 FragPos;
 in vec3 Normal;
 in vec2 TexCoords;
+
+uniform vec3 objectColor;
+uniform vec3 lightPos;
+uniform vec3 viewPos;
+uniform vec3 lightColor;
+
+uniform float ambientK;
+uniform float diffuseK;
+uniform float specularK;
+uniform float shininess;
+uniform bool blinn;
+
+//Dissolve effect uniforms
+uniform float dissolveAmount;
+uniform float edgeWidth;
+uniform vec3 edgeColor;
+uniform float noiseScale;
+
+//Fog uniforms
+uniform bool useFog;
+uniform vec3 fogColor;
+uniform float fogStart;
+uniform float fogEnd;
+uniform float fogDensity;
+uniform int fogType;
+
+//Simple noise function for dissolve
+float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    
+    float a = hash(i);
+    float b = hash(i + vec2(1.0, 0.0));
+    float c = hash(i + vec2(0.0, 1.0));
+    float d = hash(i + vec2(1.0, 1.0));
+    
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+void main()
+{
+    //it calculates noise for dissolve effect
+    vec2 noiseCoord = FragPos.xz * noiseScale + FragPos.y * 0.1;
+    float noiseValue = noise(noiseCoord);
+    
+    //it checks if this fragment should be dissolved
+    if (noiseValue < dissolveAmount) {
+        discard; //it removes this fragment (creates dissolve holes)
+    }
+    
+    //it calculates basic lighting
+    vec3 ambient = ambientK * lightColor;
+    
+    vec3 norm = normalize(Normal);
+    vec3 lightDir = normalize(lightPos - FragPos);
+    float diff = max(dot(norm, lightDir), 0.0);
+    vec3 diffuse = diffuseK * diff * lightColor;
+    
+    vec3 viewDir = normalize(viewPos - FragPos);
+    float spec = 0.0;
+    
+    if (blinn) {
+        vec3 halfwayDir = normalize(lightDir + viewDir);
+        spec = pow(max(dot(norm, halfwayDir), 0.0), shininess);
+    } else {
+        vec3 reflectDir = reflect(-lightDir, norm);
+        spec = pow(max(dot(viewDir, reflectDir), 0.0), shininess);
+    }
+    
+    vec3 specular = specularK * spec * lightColor;
+    
+    vec3 result = (ambient + diffuse + specular) * objectColor;
+    
+    //it adds dissolve edge glow
+    float edgeBlend = smoothstep(dissolveAmount, dissolveAmount + edgeWidth, noiseValue);
+    result = mix(edgeColor, result, edgeBlend);
+    
+    //Apply fog
+    if (useFog) {
+        float distance = length(viewPos - FragPos);
+        float fogFactor;
+        
+        if (fogType == 0) {
+            fogFactor = clamp((fogEnd - distance) / (fogEnd - fogStart), 0.0, 1.0);
+        }
+        else if (fogType == 1) {
+            fogFactor = exp(-fogDensity * distance);
+            fogFactor = clamp(fogFactor, 0.0, 1.0);
+        }
+        else {
+            fogFactor = exp(-pow(fogDensity * distance, 2.0));
+            fogFactor = clamp(fogFactor, 0.0, 1.0);
+        }
+        
+        result = mix(fogColor, result, fogFactor);
+    }
+    
+    FragColor = vec4(result, 1.0);
+}
+
+/*#version 330 core
+out vec4 FragColor;
+
+in vec3 FragPos;
+in vec3 Normal;
+in vec2 TexCoords;
 in vec3 WorldPos;
 
 uniform vec3 viewPos;
@@ -94,4 +205,4 @@ void main()
     }
     
     FragColor = vec4(result, 1.0);
-}
+}*/
