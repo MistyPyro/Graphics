@@ -31,6 +31,7 @@ void main()
     
     //it caculates the final vertex postion in the clip space 
    // gl_Position = projection * view * vec4(vs_out.FragPos, 1.0); //it sets gl_postion to be projection times view times the vec4 of frag postion and 1
-      gl_Position = projection * view * model * vec4(aPos, 1.0); //it sets gl_postion to be projection times view times model time the vec4 of aPos and 1
+   //   gl_Position = projection * view * model * vec4(aPos, 1.0); //it sets gl_postion to be projection times view times model time the vec4 of aPos and 1
+   gl_Position = projection * view * model * vec4(aPos, 1.0);
   
 }

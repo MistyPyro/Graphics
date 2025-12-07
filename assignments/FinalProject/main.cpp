@@ -747,6 +747,7 @@ void shootWeb(const glm::vec3& spiderManPos, const glm::vec2& mousePos, const gl
 
     //it creates new web
     Web newWeb;
+    
     newWeb.startPos = spiderManPos;
     newWeb.endPos = webAttach;
     newWeb.lifetime = 0.0f;
@@ -987,7 +988,7 @@ int main()
     skyboxTextures.push_back(loadCubemap(faces2));
 
     //it creates the floor mesh
-    myLib::Mesh* floorMesh = createFloorMeshPtr(200.0f, 50);
+    myLib::Mesh* floorMesh = createFloorMeshPtr(450.0f, 50);
 
     //it is the render loop
     while (!glfwWindowShouldClose(window))
@@ -1119,7 +1120,7 @@ int main()
         glm::mat4 projection;
         if (isPerspective) //it checks if isPerspective is true and if it is then it sets it to be using projection viewing and if not then it sets it to use ortho projection 
         {
-            projection = glm::perspective(glm::radians(fov), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 1000.0f);
+            projection = glm::perspective(glm::radians(fov), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.001f, 1000.0f);
         }
         else
         {

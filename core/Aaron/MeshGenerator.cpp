@@ -11,6 +11,7 @@ namespace myLib {
     MeshData createPlane(float width, float height, int subdivisions)
     {
         MeshData meshData;
+//        MeshData meshData;
         int rows = subdivisions + 1; //the number of vertex rows 
         int cols = subdivisions + 1; //the number of vertex colums 
         float xStep = width / subdivisions; //the distance between vertices along the x
