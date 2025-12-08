@@ -14,6 +14,7 @@ uniform float specularK;
 uniform float shininess;
 
 uniform float dotScale;
+uniform float intensity;
 
 uniform sampler2D screenTexture;
 uniform sampler2D depthTexture;
@@ -44,5 +45,5 @@ void main()
     //apply to color
     vec3 finalColor = color * mask;
     
-    FragColor = vec4(finalColor, 1.0);
+    FragColor = vec4(mix(color, finalColor, intensity), 1.0);
 }
