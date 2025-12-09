@@ -35,7 +35,7 @@ void main() {
     vec3 color = texture(screenTexture, TexCoords).rgb;
     vec3 bright = extractBrightness(color);
     
-    // Simple blur approximation
+    //it the simple blur approximation
     vec3 blurred = vec3(0.0);
     float totalWeight = 0.0;
     
